@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#07110b">
 <title>KRISHNA NUMBER LOOKUP</title>
-<meta name="description" content="Check phone number format, country code and trusted community spam reports.">
+<meta name="description" content="Check phone number format and moderated community spam reports.">
 <style>
 :root{color-scheme:dark;--bg:#060b08;--panel:#0d1711;--line:#203629;--green:#39f27b;--muted:#9eb3a4;--white:#effff3}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#143d25 0,transparent 48%),var(--bg);color:var(--white);font:16px/1.55 Inter,system-ui,Segoe UI,Arial,sans-serif}
@@ -14,13 +14,17 @@ header{height:76px;border-bottom:1px solid #1b3022;display:flex;align-items:cent
 main{max-width:1100px;margin:auto;padding:72px 22px 40px}.eyebrow{text-align:center;color:var(--green);font-size:12px;font-weight:800;letter-spacing:.2em}
 h1{text-align:center;font-size:clamp(36px,7vw,66px);line-height:1.05;letter-spacing:-.045em;margin:16px 0}h1 span{color:var(--green)}.sub{text-align:center;color:var(--muted);max-width:650px;margin:0 auto 32px}
 .search-card{max-width:760px;margin:0 auto;background:linear-gradient(145deg,#102117,#0a120d);border:1px solid #2b4a35;border-radius:20px;padding:22px;box-shadow:0 20px 80px #0008}
-.search-row{display:flex;gap:10px}.search-row input{flex:1;min-width:0;background:#060d08;border:1px solid #34523e;color:white;border-radius:12px;padding:17px;font-size:17px;outline:none}.search-row input:focus{border-color:var(--green);box-shadow:0 0 0 3px #39f27b22}
-button{background:var(--green);color:#041008;border:0;border-radius:12px;padding:0 24px;font-weight:900;cursor:pointer;font-size:15px}button:disabled{opacity:.6;cursor:wait}
+.search-row{display:flex;gap:10px}.search-row input,.report-form input,.report-form select,.report-form textarea{flex:1;min-width:0;background:#060d08;border:1px solid #34523e;color:white;border-radius:12px;padding:15px;font-size:16px;outline:none;width:100%}
+.search-row input:focus,.report-form input:focus,.report-form select:focus,.report-form textarea:focus{border-color:var(--green);box-shadow:0 0 0 3px #39f27b22}
+button{background:var(--green);color:#041008;border:0;border-radius:12px;padding:13px 22px;font-weight:900;cursor:pointer;font-size:14px}button:disabled{opacity:.6;cursor:wait}
 .hint{color:var(--muted);font-size:12px;margin:12px 2px 0}.status{margin-top:16px;border:1px solid var(--line);border-radius:12px;padding:15px;color:#c9dbcf;display:none}.status.show{display:block}.status strong{color:var(--green)}
+.result-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px}.result{background:#08110b;border:1px solid #203629;border-radius:10px;padding:12px}.result small{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em}.result b{font-size:22px;color:var(--green)}
+.names{margin-top:14px}.name-item{padding:10px;background:#08110b;border:1px solid #203629;border-radius:9px;margin-top:8px}.name-item small{color:var(--muted)}
+.report-form{margin-top:16px;padding-top:14px;border-top:1px solid var(--line);display:grid;gap:9px}.report-form textarea{min-height:74px;resize:vertical}.report-form button{justify-self:start}.muted{color:var(--muted);font-size:12px}
 .section-title{text-align:center;font-size:26px;margin:68px 0 22px}.features{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.feature{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px}.ico{font-size:25px}.feature h3{margin:12px 0 5px}.feature p{color:var(--muted);font-size:14px;margin:0}
 .notice{max-width:800px;margin:34px auto 0;background:#111a13;border:1px solid #344333;border-radius:14px;padding:17px;color:#bdcbbf;font-size:13px}.notice b{color:#f0d88b}
 footer{text-align:center;color:#829688;padding:28px 15px;border-top:1px solid #1b3022;font-size:13px}
-@media(max-width:680px){header{height:64px}nav{gap:12px}nav a{font-size:12px}main{padding-top:54px}.search-row{flex-direction:column}.search-row button{height:52px}.features{grid-template-columns:1fr}.feature{padding:18px}}
+@media(max-width:680px){header{height:64px}nav{gap:12px}nav a{font-size:12px}main{padding-top:54px}.search-row{flex-direction:column}.search-row button{height:52px}.features{grid-template-columns:1fr}.feature{padding:18px}.result-grid{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -28,46 +32,82 @@ footer{text-align:center;color:#829688;padding:28px 15px;border-top:1px solid #1
 <main>
 <div class="eyebrow">PHONE NUMBER TOOLS</div>
 <h1>Know more. <span>Stay safer.</span></h1>
-<p class="sub">Check number format and country details, and review trustworthy spam reports — without creating an account.</p>
+<p class="sub">Check number format and review moderated community spam reports — no account required.</p>
 <section class="search-card" aria-label="Phone number search">
 <form id="lookupForm">
 <div class="search-row"><input id="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="Enter phone number (e.g. +91 9876543210)" aria-label="Phone number" required><button id="searchBtn" type="submit">CHECK NUMBER</button></div>
-<p class="hint">Use an international country code for the most accurate format check. Example: +91 for India.</p>
+<p class="hint">Include the country code for best results. Example: +91 for India.</p>
 </form>
 <div id="status" class="status" role="status" aria-live="polite"></div>
 </section>
 <h2 class="section-title" id="features">Useful number tools</h2>
 <section class="features">
-<article class="feature"><div class="ico">🌍</div><h3>Country & dial code</h3><p>Identify the country calling code from a valid international number.</p></article>
-<article class="feature"><div class="ico">🛡️</div><h3>Spam awareness</h3><p>Community spam reports can be shown with clear source labels after moderation is enabled.</p></article>
-<article class="feature"><div class="ico">✓</div><h3>Number validation</h3><p>Check basic international number formatting before using a number.</p></article>
+<article class="feature"><div class="ico">🌍</div><h3>Number format</h3><p>Validate basic international number formatting before using a number.</p></article>
+<article class="feature"><div class="ico">🛡️</div><h3>Spam awareness</h3><p>See community spam and fraud reports only after moderation.</p></article>
+<article class="feature"><div class="ico">🔒</div><h3>Privacy by design</h3><p>Raw phone numbers are not stored in the lookup database; a keyed fingerprint is used.</p></article>
 </section>
-<div class="notice" id="about"><b>Privacy first:</b> This starter version checks number formatting only. It does not reveal a private person's identity, home address, live location, WhatsApp account status, or confidential subscriber records. Caller names will only be displayed later when supported by a lawful, consent-based or licensed source, with the source and verification status clearly shown.</div>
+<div class="notice" id="about"><b>Privacy first:</b> This website does not reveal a private person's identity, home address, live location, WhatsApp account status, or confidential subscriber records. Caller names will appear only when an authorized, consent-based or licensed source is connected and verified. Community reports are not proof that a number is fraudulent.</div>
 </main>
 <footer>© <span id="year"></span> KRISHNA NUMBER LOOKUP · Privacy-respecting phone tools</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+const SUPABASE_URL = "https://qcnrmteawmfjxtypwhrs.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_JZBlFjKydhnV7umTyqC43Q_90kAjqb2";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const form=document.getElementById('lookupForm');
 const field=document.getElementById('phone');
 const statusBox=document.getElementById('status');
 const button=document.getElementById('searchBtn');
 document.getElementById('year').textContent=new Date().getFullYear();
-function show(message){statusBox.innerHTML=message;statusBox.classList.add('show');}
-form.addEventListener('submit',function(event){
+function cleanPhone(raw){return raw.replace(/[\s().-]/g,'');}
+function setStatus(text){statusBox.textContent=text;statusBox.classList.add('show');}
+function addText(parent,tag,text,className){const el=document.createElement(tag);el.textContent=text;if(className)el.className=className;parent.appendChild(el);return el;}
+function showResults(data){
+ statusBox.replaceChildren();statusBox.classList.add('show');
+ addText(statusBox,'strong','Database lookup complete');
+ const grid=document.createElement('div');grid.className='result-grid';
+ const spam=document.createElement('div');spam.className='result';addText(spam,'small','Moderated spam reports');addText(spam,'b',String(data.spam_reports||0));grid.appendChild(spam);
+ const fraud=document.createElement('div');fraud.className='result';addText(fraud,'small','Moderated fraud reports');addText(fraud,'b',String(data.fraud_reports||0));grid.appendChild(fraud);
+ statusBox.appendChild(grid);
+ const names=document.createElement('div');names.className='names';
+ addText(names,'strong','Verified caller names');
+ const list=Array.isArray(data.caller_names)?data.caller_names:[];
+ if(list.length){
+  list.forEach(item=>{const row=document.createElement('div');row.className='name-item';addText(row,'b',item.name||'Name unavailable');addText(row,'small','Source: '+(item.source==='licensed_provider'?'Licensed provider':'Consent-based source')+' · Verified');names.appendChild(row);});
+ }else{addText(names,'p','No verified caller-name record is available for this number.','muted');}
+ statusBox.appendChild(names);
+ addText(statusBox,'p','Spam/fraud counts include reports approved by moderation only. A report is not proof of wrongdoing.','muted');
+ const report=document.createElement('form');report.className='report-form';
+ addText(report,'strong','Submit a community report');
+ const select=document.createElement('select');select.setAttribute('aria-label','Report type');
+ [['spam','Spam call'],['fraud','Suspected fraud'],['wrong_name','Incorrect caller name'],['privacy','Privacy concern'],['other','Other']].forEach(pair=>{const option=document.createElement('option');option.value=pair[0];option.textContent=pair[1];select.appendChild(option);});
+ const details=document.createElement('textarea');details.maxLength=500;details.placeholder='Optional details (do not include private or sensitive information)';
+ const submit=document.createElement('button');submit.type='submit';submit.textContent='SEND REPORT';
+ const reportStatus=document.createElement('p');reportStatus.className='muted';reportStatus.setAttribute('aria-live','polite');
+ report.append(select,details,submit,reportStatus);statusBox.appendChild(report);
+ report.addEventListener('submit',async event=>{
+  event.preventDefault();submit.disabled=true;reportStatus.textContent='Submitting for moderation...';
+  try{
+   const result=await db.rpc('submit_number_report',{p_number:field.value.trim(),p_report_type:select.value,p_details:details.value.trim()||null});
+   if(result.error)throw result.error;
+   reportStatus.textContent=(result.data&&result.data.message)||'Report received.';
+   if(result.data&&result.data.accepted){details.value='';}
+  }catch(error){reportStatus.textContent='Could not submit report. Please try again later.';}
+  finally{submit.disabled=false;}
+ });
+}
+form.addEventListener('submit',async function(event){
  event.preventDefault();
- const raw=field.value.trim();
- const compact=raw.replace(/[\s().-]/g,'');
- if(!/^\+?[0-9]{7,15}$/.test(compact)){
-  show('<strong>Number format looks invalid.</strong><br>Enter 7–15 digits, optionally beginning with + and a country code.');
-  return;
- }
- if(compact.startsWith('0') && !compact.startsWith('+')){
-  show('<strong>Number received.</strong><br>For an international check, include the country code (for example +91).');
-  return;
- }
- const international=compact.startsWith('+');
- const digits=compact.replace(/^\+/,'');
- const country=international?(digits.startsWith('91')?'India (+91)':digits.startsWith('1')?'North America (+1)':digits.startsWith('44')?'United Kingdom (+44)':digits.startsWith('61')?'Australia (+61)':digits.startsWith('971')?'United Arab Emirates (+971)':'Country not identified by this basic check'):'Country code not supplied';
- show('<strong>Format check passed.</strong><br>Digits: '+digits.length+'<br>Calling code: '+country+'<br><br><span style="color:#e6d69c">Caller-name and spam database lookup is not connected yet. No identity result is being guessed.</span>');
+ const raw=field.value.trim(),compact=cleanPhone(raw);
+ if(!/^\+?[0-9]{7,15}$/.test(compact)){setStatus('Invalid format. Enter 7–15 digits, optionally starting with + and a country code.');return;}
+ if(!compact.startsWith('+')){setStatus('Please include the international country code, for example +91 for India.');return;}
+ button.disabled=true;button.textContent='CHECKING...';setStatus('Checking moderated reports...');
+ try{
+  const result=await db.rpc('lookup_number_info',{p_number:raw});
+  if(result.error)throw result.error;
+  showResults(result.data||{});
+ }catch(error){setStatus('Lookup is temporarily unavailable. Please try again later.');}
+ finally{button.disabled=false;button.textContent='CHECK NUMBER';}
 });
 </script>
 </body>
