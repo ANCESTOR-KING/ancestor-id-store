@@ -178,7 +178,7 @@ async function restoreCustomerConversation(){
 async function loadAdminConversations(){
  const {data:conversations,error}=await db.from("chat_conversations").select("id,customer_name,customer_email,created_at").order("created_at",{ascending:false});
  if(error)throw error;
- const {data:messages,messageError}=await db.from("chat_messages").select("id,conversation_id,created_at").eq("sender","customer").order("created_at",{ascending:true});
+ const {data:messages,error:messageError}=await db.from("chat_messages").select("id,conversation_id,sender,message,created_at").order("created_at",{ascending:true});
  if(messageError)throw messageError;
  const latestByConversation={};
  (messages||[]).forEach(m=>{latestByConversation[m.conversation_id]=m;});
@@ -188,10 +188,10 @@ async function loadAdminConversations(){
   const latest=latestByConversation[row.id];
   if(latest && (!seen[row.id] || new Date(latest.created_at)>new Date(seen[row.id])))totalUnread++;
   if(latest){
-   if(!adminFirstLoad && notified[row.id] && notified[row.id]!==latest.id && Notification.permission==="granted"){
+   if(!adminFirstLoad && notified[row.id]!==latest.id && latest.sender==="customer" && "Notification" in window && Notification.permission==="granted"){
     new Notification("New message - ANCESTOR ID STORE",{body:"New customer message from "+(row.customer_name||"Customer")});
    }
-   if(!notified[row.id] || !adminFirstLoad)notified[row.id]=latest.id;
+   notified[row.id]=latest.id;
   }
  });
  writeStore(notifiedKey,notified);
@@ -204,7 +204,8 @@ async function loadAdminConversations(){
   const email=document.createElement("div");email.className="muted";email.textContent=row.customer_email || "";
   const date=document.createElement("div");date.className="muted";date.textContent=row.created_at?new Date(row.created_at).toLocaleString():"";
   const latest=latestByConversation[row.id];
-  if(latest && (!seen[row.id] || new Date(latest.created_at)>new Date(seen[row.id]))){const badge=document.createElement("div");badge.textContent="● Unread";badge.style.color="#ff7777";badge.style.fontWeight="bold";button.append(name,email,date,badge);}else{button.append(name,email,date);}
+  const preview=document.createElement("div");preview.className="muted";preview.style.marginTop="5px";preview.textContent=latest?((latest.sender==="admin"?"You: ":"Customer: ")+(latest.message||"").slice(0,75)):"No messages yet";
+  if(latest && (!seen[row.id] || new Date(latest.created_at)>new Date(seen[row.id]))){const badge=document.createElement("div");badge.textContent="● Unread";badge.style.color="#ff7777";badge.style.fontWeight="bold";button.append(name,email,date,preview,badge);}else{button.append(name,email,date,preview);}
   button.addEventListener("click",()=>selectAdminConversation(row));list.appendChild(button);
  });
  if(!conversations || !conversations.length)list.textContent="No customer messages yet.";
