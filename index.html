@@ -26,6 +26,7 @@ footer{background:#151515;text-align:center;padding:25px;color:#999;margin-top:3
 #chatbox input,#chatbox textarea,#adminPanel input,#adminPanel textarea{width:100%;padding:11px;margin:7px 0;background:#101010;border:1px solid #555;border-radius:6px;color:white}
 #chatbox textarea,#adminPanel textarea{resize:vertical;min-height:65px}
 .chat-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.image-picker{display:block;width:100%;margin:8px 0;color:#ddd;font-size:13px}.chat-image{display:block;max-width:100%;max-height:220px;border-radius:8px;margin-top:7px;border:1px solid #555}
 .chat-actions button{margin-top:5px}
 #chatMessages{height:220px;overflow:auto;background:#101010;padding:10px;border-radius:7px;margin:10px 0}
 .msg{padding:8px 10px;margin:7px 0;border-radius:8px;background:#252525;overflow-wrap:anywhere}
@@ -59,7 +60,7 @@ footer{background:#151515;text-align:center;padding:25px;color:#999;margin-top:3
 <div id="chatbox">
  <h3>ANCESTOR SUPPORT</h3><p class="muted">Send us a message. Our team will reply here.</p>
  <div id="customerStart"><input id="customerName" maxlength="80" placeholder="Your name"><input id="customerEmail" type="email" maxlength="160" placeholder="Your email"><textarea id="firstMessage" maxlength="2000" placeholder="How can we help?"></textarea><button class="btn" id="startChat">Start Chat</button></div>
- <div id="customerConversation" style="display:none"><div id="chatMessages"></div><textarea id="customerReply" maxlength="2000" placeholder="Type your message..."></textarea><div class="chat-actions"><button class="btn" id="sendCustomerReply">Send</button><button class="btn" id="closeChat" type="button">Close</button></div></div>
+ <div id="customerConversation" style="display:none"><div id="chatMessages"></div><textarea id="customerReply" maxlength="2000" placeholder="Type your message..."></textarea><div class="chat-actions"><button class="btn" id="sendCustomerReply">Send</button><button class="btn" id="closeChat" type="button">Close</button></div><label class="image-picker">Send a photo or screenshot (max 5 MB)<input id="customerImage" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label><button class="btn" id="sendCustomerImage" type="button">Send Photo</button></div>
  <div class="status" id="customerStatus" aria-live="polite"></div>
  <button class="btn" id="closeChatBefore" type="button">Close</button>
 </div>
@@ -68,7 +69,7 @@ footer{background:#151515;text-align:center;padding:25px;color:#999;margin-top:3
  <h2 class="heading">ANCESTOR <span>ADMIN CHAT</span></h2>
  <div id="adminLogin"><p class="muted">Sign in with your Supabase admin email and password.</p><input id="adminEmail" type="email" placeholder="Admin email"><input id="adminPassword" type="password" placeholder="Admin password"><button class="btn" id="adminSignIn">Sign In</button></div>
  <div class="status" id="adminStatus" aria-live="polite"></div>
- <div id="adminWorkspace" style="display:none"><div class="chat-actions"><button class="btn" id="refreshConversations">Refresh</button><button class="btn" id="enableNotifications">Enable Notifications</button><span id="unreadTotal" class="muted">Unread: 0</span><button class="btn" id="adminSignOut">Sign Out</button></div><div class="admin-layout"><div><h3>Customer chats</h3><div id="conversationList"></div></div><div id="adminThread"><h3 id="selectedCustomer">Select a conversation</h3><div id="adminMessages"></div><textarea id="adminReply" maxlength="2000" placeholder="Write your reply..."></textarea><button class="btn" id="sendAdminReply">Send Reply</button></div></div></div>
+ <div id="adminWorkspace" style="display:none"><div class="chat-actions"><button class="btn" id="refreshConversations">Refresh</button><button class="btn" id="enableNotifications">Enable Notifications</button><span id="unreadTotal" class="muted">Unread: 0</span><button class="btn" id="adminSignOut">Sign Out</button></div><div class="admin-layout"><div><h3>Customer chats</h3><div id="conversationList"></div></div><div id="adminThread"><h3 id="selectedCustomer">Select a conversation</h3><div id="adminMessages"></div><textarea id="adminReply" maxlength="2000" placeholder="Write your reply..."></textarea><button class="btn" id="sendAdminReply">Send Reply</button><label class="image-picker">Send a photo or screenshot (max 5 MB)<input id="adminImage" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label><button class="btn" id="sendAdminImage" type="button">Send Photo</button></div></div></div>
 </div>
 <footer id="siteFooter"><p>© 2026 ANCESTOR ID STORE</p><p>All Rights Reserved</p></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -97,11 +98,20 @@ function addMessage(container, row) {
  const who = document.createElement("strong");
  who.textContent = row.sender === "admin" ? "Support: " : "You: ";
  const body = document.createElement("span");
- body.textContent = row.message || "";
+ const imageMatch = (row.message || "").match(/^\\[\\[CHAT_IMAGE:(.+)\\]\\]$/);
+ if (imageMatch) {
+  body.textContent = "Photo attachment";
+  const image = document.createElement("img"); image.className = "chat-image"; image.alt = "Chat attachment";
+  div.append(who, body);
+  db.storage.from("chat-attachments").createSignedUrl(imageMatch[1], 3600).then(({data,error}) => {
+   if (!error && data?.signedUrl) { image.src = data.signedUrl; image.addEventListener("click",()=>window.open(data.signedUrl,"_blank","noopener")); div.appendChild(image); }
+   else body.textContent = "Photo unavailable";
+  });
+ } else { body.textContent = row.message || ""; div.append(who, body); }
  const time = document.createElement("div");
  time.className = "muted";
  time.textContent = row.created_at ? new Date(row.created_at).toLocaleString() : "";
- div.append(who, body, time); container.appendChild(div);
+ div.append(time); container.appendChild(div);
 }
 async function ensureCustomerSession() {
  let {data:{session},error} = await db.auth.getSession();
@@ -120,6 +130,27 @@ async function loadCustomerMessages() {
  const box = $("chatMessages"); box.replaceChildren();
  (data || []).forEach(row => addMessage(box,row));
  box.scrollTop = box.scrollHeight;
+}
+async function sendImageAttachment(conversationId, sender, inputId, statusId, buttonId) {
+ const input = $(inputId), file = input.files && input.files[0];
+ if (!file) { showStatus(statusId, "Please choose a photo first.", true); return; }
+ const allowed = ["image/jpeg","image/png","image/webp","image/gif"];
+ if (!allowed.includes(file.type)) { showStatus(statusId, "Choose a JPG, PNG, WEBP or GIF image.", true); return; }
+ if (file.size > 5 * 1024 * 1024) { showStatus(statusId, "Photo must be 5 MB or smaller.", true); return; }
+ const ext = ({ "image/jpeg":"jpg", "image/png":"png", "image/webp":"webp", "image/gif":"gif" })[file.type];
+ const path = conversationId + "/" + crypto.randomUUID() + "." + ext;
+ const button = $(buttonId); button.disabled = true;
+ try {
+  showStatus(statusId, "Uploading photo...");
+  const {error:uploadError} = await db.storage.from("chat-attachments").upload(path,file,{contentType:file.type,upsert:false});
+  if (uploadError) throw uploadError;
+  const {error:messageError} = await db.from("chat_messages").insert({conversation_id:conversationId,sender,message:"[[CHAT_IMAGE:"+path+"]]"});
+  if (messageError) throw messageError;
+  input.value = "";
+  if (sender === "customer") await loadCustomerMessages(); else await loadAdminMessages();
+  showStatus(statusId,"Photo sent.");
+ } catch(e) { showStatus(statusId,e.message || "Photo upload failed.",true); }
+ finally { button.disabled = false; }
 }
 async function sendCustomerMessage(text) {
  const message = text.trim();
@@ -155,6 +186,10 @@ $("startChat").addEventListener("click",async()=>{
   customerRefreshTimer=setInterval(()=>loadCustomerMessages().catch(()=>{}),10000);
  }catch(e){showStatus("customerStatus",e.message || "Could not start chat.",true);}
  finally{$("startChat").disabled=false;}
+});
+$("sendCustomerImage").addEventListener("click",async()=>{
+ if (!currentConversationId) { showStatus("customerStatus","Start a chat first.",true); return; }
+ await sendImageAttachment(currentConversationId,"customer","customerImage","customerStatus","sendCustomerImage");
 });
 $("sendCustomerReply").addEventListener("click",async()=>{
  try{$("sendCustomerReply").disabled=true;await sendCustomerMessage($("customerReply").value);$("customerReply").value="";showStatus("customerStatus","Message sent.");}
@@ -247,6 +282,10 @@ $("enableNotifications").addEventListener("click",async()=>{
 $("refreshConversations").addEventListener("click",async()=>{
  try{await loadAdminConversations();if(selectedAdminConversationId)await loadAdminMessages();showStatus("adminStatus","Updated.");}
  catch(e){showStatus("adminStatus",e.message,true);}
+});
+$("sendAdminImage").addEventListener("click",async()=>{
+ if (!selectedAdminConversationId) { showStatus("adminStatus","Select a customer conversation first.",true); return; }
+ await sendImageAttachment(selectedAdminConversationId,"admin","adminImage","adminStatus","sendAdminImage");
 });
 $("sendAdminReply").addEventListener("click",async()=>{
  const message=$("adminReply").value.trim();if(!selectedAdminConversationId){showStatus("adminStatus","Select a customer conversation first.",true);return;}if(!message)return;
