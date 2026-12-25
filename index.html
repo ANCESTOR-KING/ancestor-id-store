@@ -177,11 +177,29 @@ async function loadFreeFireIds(){
   store.appendChild(card);
   setupReviewForm(card,item);
   loadReviewsForCard(card,item.id);
-  db.rpc("increment_free_fire_views",{p_id:item.id}).then(({error})=>{
-   if(!error){card.dataset.views=String((Number(card.dataset.views)||0)+1);const counter=card.querySelector(".view-count");if(counter)counter.textContent="👁️ "+card.dataset.views+" views";applyFreeFireSearch();}
-  });
+  trackFreeFireView(card,item);
  });
  applyFreeFireSearch();
+}
+
+function trackFreeFireView(card,item){
+ if(!("IntersectionObserver" in window))return;
+ const storageKey="ancestor_viewed_"+item.id;
+ try{if(sessionStorage.getItem(storageKey))return;}catch(e){}
+ const observer=new IntersectionObserver(entries=>{
+  if(!entries.some(entry=>entry.isIntersecting))return;
+  observer.disconnect();
+  try{sessionStorage.setItem(storageKey,"1");}catch(e){}
+  db.rpc("increment_free_fire_views",{p_id:item.id}).then(({error})=>{
+   if(!error){
+    card.dataset.views=String((Number(card.dataset.views)||0)+1);
+    const counter=card.querySelector(".view-count");
+    if(counter)counter.textContent="👁️ "+card.dataset.views+" views";
+    applyFreeFireSearch();
+   }
+  });
+ },{threshold:0.5});
+ observer.observe(card);
 }
 
 async function loadReviewsForCard(card,freeFireId){
