@@ -19,6 +19,13 @@ section{padding:45px 7%}.heading{text-align:center;font-size:28px;margin-bottom:
 .card{background:#171717;border:1px solid #333;border-radius:12px;overflow:hidden;text-align:center;padding-bottom:22px}
 .art{height:150px;background:linear-gradient(135deg,#380000,#151515);display:flex;align-items:center;justify-content:center;font-size:55px}
 .card h3{margin:17px 0 9px}.card p{color:#aaa;margin-bottom:17px}.price{color:#ff3838;font-size:21px;font-weight:bold}
+.product-photo{width:100%;height:175px;object-fit:cover;background:#222;display:block}
+.product-details{color:#bbb;font-size:14px;line-height:1.6;margin:10px 14px;white-space:pre-line}
+.product-buy{margin-top:14px}
+.admin-id-card{padding:12px}
+.admin-id-card button{margin-top:10px}
+#idManager input,#idManager textarea{display:block;width:100%;max-width:520px;padding:11px;margin:7px 0;background:#101010;border:1px solid #555;border-radius:6px;color:white}
+
 .info{background:#151515;text-align:center;border-radius:12px;padding:30px;line-height:1.8}
 footer{background:#151515;text-align:center;padding:25px;color:#999;margin-top:30px}
 .chat{position:fixed;bottom:22px;right:22px;background:#e50914;color:white;border:0;border-radius:50px;padding:16px 22px;cursor:pointer;font-weight:bold}
@@ -50,11 +57,7 @@ footer{background:#151515;text-align:center;padding:25px;color:#999;margin-top:3
 <div class="hero" id="home"><h1>WELCOME TO <span>ANCESTOR</span></h1><p>Your Gaming Marketplace</p><a href="#store" class="btn">EXPLORE STORE</a></div>
 <section id="store">
  <h2 class="heading">OUR <span>COLLECTION</span></h2>
- <div class="products">
-  <div class="card"><div class="art">🎧</div><h3>Gaming Headset</h3><p>Gaming accessories</p><div class="price">Coming Soon</div></div>
-  <div class="card"><div class="art">⌨️</div><h3>Gaming Keyboard</h3><p>Gaming accessories</p><div class="price">Coming Soon</div></div>
-  <div class="card"><div class="art">🖱️</div><h3>Gaming Mouse</h3><p>Gaming accessories</p><div class="price">Coming Soon</div></div>
- </div>
+ <div id="freeFireProducts" class="products"><p class="muted">Loading Free Fire IDs...</p></div>
 </section>
 <section id="support"><h2 class="heading">CUSTOMER <span>SUPPORT</span></h2><div class="info"><h3>Need Help?</h3><p>Welcome to ANCESTOR ID STORE support.</p><p>Our support team is here to help you.</p></div></section>
 <div id="chatbox">
@@ -69,7 +72,7 @@ footer{background:#151515;text-align:center;padding:25px;color:#999;margin-top:3
  <h2 class="heading">ANCESTOR <span>ADMIN CHAT</span></h2>
  <div id="adminLogin"><p class="muted">Sign in with your Supabase admin email and password.</p><input id="adminEmail" type="email" placeholder="Admin email"><input id="adminPassword" type="password" placeholder="Admin password"><button class="btn" id="adminSignIn">Sign In</button></div>
  <div class="status" id="adminStatus" aria-live="polite"></div>
- <div id="adminWorkspace" style="display:none"><div class="chat-actions"><button class="btn" id="refreshConversations">Refresh</button><button class="btn" id="enableNotifications">Enable Notifications</button><span id="unreadTotal" class="muted">Unread: 0</span><button class="btn" id="adminSignOut">Sign Out</button></div><div class="admin-layout"><div><h3>Customer chats</h3><div id="conversationList"></div></div><div id="adminThread"><h3 id="selectedCustomer">Select a conversation</h3><div id="adminMessages"></div><textarea id="adminReply" maxlength="2000" placeholder="Write your reply..."></textarea><button class="btn" id="sendAdminReply">Send Reply</button><label class="image-picker">Send a photo or screenshot (max 5 MB)<input id="adminImage" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label><button class="btn" id="sendAdminImage" type="button">Send Photo</button></div></div></div>
+ <div id="adminWorkspace" style="display:none"><div class="chat-actions"><button class="btn" id="refreshConversations">Refresh</button><button class="btn" id="enableNotifications">Enable Notifications</button><span id="unreadTotal" class="muted">Unread: 0</span><button class="btn" id="adminSignOut">Sign Out</button></div><section id="idManager" style="padding:28px 0"><h2 class="heading">ADD <span>FREE FIRE ID</span></h2><input id="idTitle" maxlength="100" placeholder="ID title (e.g. Heroic Account)"><input id="idUid" maxlength="40" placeholder="Free Fire UID"><input id="idLevel" maxlength="30" placeholder="Level"><input id="idRank" maxlength="50" placeholder="Rank"><input id="idPrice" type="number" min="1" step="0.01" placeholder="Price (₹)"><textarea id="idDescription" maxlength="1000" placeholder="ID details / description"></textarea><label class="image-picker">Choose ID photo (JPG, PNG or WEBP, max 5 MB)<input id="idPhoto" type="file" accept="image/jpeg,image/png,image/webp"></label><button class="btn" id="addFreeFireId" type="button">Add ID to Store</button><div class="status" id="idStatus" aria-live="polite"></div><h3 style="margin-top:25px">Your listed IDs</h3><div id="adminIdList" class="products" style="margin-top:12px"></div></section><div class="admin-layout"><div><h3>Customer chats</h3><div id="conversationList"></div></div><div id="adminThread"><h3 id="selectedCustomer">Select a conversation</h3><div id="adminMessages"></div><textarea id="adminReply" maxlength="2000" placeholder="Write your reply..."></textarea><button class="btn" id="sendAdminReply">Send Reply</button><label class="image-picker">Send a photo or screenshot (max 5 MB)<input id="adminImage" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label><button class="btn" id="sendAdminImage" type="button">Send Photo</button></div></div></div>
 </div>
 <footer id="siteFooter"><p>© 2026 ANCESTOR ID STORE</p><p>All Rights Reserved</p></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -139,6 +142,92 @@ function addMessage(container, row) {
  time.textContent = row.created_at ? new Date(row.created_at).toLocaleString() : "";
  div.append(time); container.appendChild(div);
 }
+function escapeHtml(value){
+ return String(value ?? "").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+}
+function freeFireImageUrl(path){
+ if(!path)return "";
+ if(/^https?:\\/\\//i.test(path))return path;
+ return db.storage.from("free-fire-ids").getPublicUrl(path).data.publicUrl;
+}
+async function loadFreeFireIds(){
+ const {data,error}=await db.from("free_fire_ids").select("id,title,game_uid,level,rank,price,description,image_path,is_active").eq("is_active",true).order("created_at",{ascending:false});
+ if(error){$("freeFireProducts").textContent="Could not load IDs right now.";return;}
+ const store=$("freeFireProducts");store.replaceChildren();
+ if(!data || !data.length){store.innerHTML='<p class="muted">No Free Fire IDs listed yet. Please check again soon.</p>';return;}
+ data.forEach(item=>{
+  const card=document.createElement("article");card.className="card";
+  const image=item.image_path?'<img class="product-photo" src="'+escapeHtml(freeFireImageUrl(item.image_path))+'" alt="Free Fire ID photo">':'<div class="art">🔥</div>';
+  const details=[item.game_uid?"UID: "+item.game_uid:"",item.level?"Level: "+item.level:"",item.rank?"Rank: "+item.rank:"",item.description||""].filter(Boolean).join("\\n");
+  card.innerHTML=image+'<h3>'+escapeHtml(item.title)+'</h3><div class="product-details">'+escapeHtml(details)+'</div><div class="price">₹'+Number(item.price).toLocaleString("en-IN")+'</div><button class="btn product-buy" type="button">BUY NOW</button>';
+  card.querySelector(".product-buy").addEventListener("click",()=>buyFreeFireId(item));
+  store.appendChild(card);
+ });
+}
+async function loadAdminFreeFireIds(){
+ const {data,error}=await db.from("free_fire_ids").select("id,title,price,is_active").order("created_at",{ascending:false});
+ if(error){showStatus("idStatus",error.message,true);return;}
+ const list=$("adminIdList");list.replaceChildren();
+ (data||[]).forEach(item=>{
+  const card=document.createElement("div");card.className="card admin-id-card";
+  const title=document.createElement("h3");title.textContent=item.title;
+  const price=document.createElement("p");price.className="price";price.textContent="₹"+Number(item.price).toLocaleString("en-IN");
+  const status=document.createElement("p");status.className="muted";status.textContent=item.is_active?"Visible in store":"Hidden";
+  const toggle=document.createElement("button");toggle.className="btn";toggle.textContent=item.is_active?"Hide ID":"Show ID";
+  toggle.addEventListener("click",async()=>{
+   toggle.disabled=true;
+   const {error:updateError}=await db.from("free_fire_ids").update({is_active:!item.is_active}).eq("id",item.id);
+   if(updateError)showStatus("idStatus",updateError.message,true);
+   else{showStatus("idStatus","Listing updated.");await loadAdminFreeFireIds();await loadFreeFireIds();}
+  });
+  const remove=document.createElement("button");remove.className="btn";remove.style.marginLeft="7px";remove.textContent="Delete";
+  remove.addEventListener("click",async()=>{
+   if(!confirm("Delete this Free Fire ID listing?"))return;
+   remove.disabled=true;
+   const {error:deleteError}=await db.from("free_fire_ids").delete().eq("id",item.id);
+   if(deleteError){showStatus("idStatus",deleteError.message,true);remove.disabled=false;}
+   else{showStatus("idStatus","ID deleted.");await loadAdminFreeFireIds();await loadFreeFireIds();}
+  });
+  card.append(title,price,status,toggle,remove);list.appendChild(card);
+ });
+ if(!data || !data.length)list.textContent="No IDs added yet.";
+}
+async function buyFreeFireId(item){
+ const details="Hello! I am interested in buying this Free Fire ID.\\nID: "+item.title+"\\nUID: "+(item.game_uid||"Not provided")+"\\nLevel: "+(item.level||"Not provided")+"\\nRank: "+(item.rank||"Not provided")+"\\nPrice: ₹"+Number(item.price).toLocaleString("en-IN");
+ $("chatbox").style.display="block";
+ if(currentConversationId){
+  try{await sendCustomerMessage(details);showStatus("customerStatus","ID details sent to Support.");}
+  catch(e){showStatus("customerStatus",e.message,true);}
+ }else{
+  $("firstMessage").value=details;
+  $("customerStart").style.display="block";
+  $("customerConversation").style.display="none";
+  showStatus("customerStatus","Enter your name and email, then Start Chat to send this ID enquiry.");
+ }
+}
+$("addFreeFireId").addEventListener("click",async()=>{
+ const button=$("addFreeFireId");
+ const title=$("idTitle").value.trim(),uid=$("idUid").value.trim(),level=$("idLevel").value.trim(),rank=$("idRank").value.trim(),price=Number($("idPrice").value),description=$("idDescription").value.trim(),file=$("idPhoto").files[0];
+ if(!title||!Number.isFinite(price)||price<=0){showStatus("idStatus","Enter ID title and a valid price.",true);return;}
+ if(file&&(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024)){showStatus("idStatus","Choose JPG, PNG or WEBP up to 5 MB.",true);return;}
+ button.disabled=true;
+ try{
+  showStatus("idStatus","Adding ID...");
+  let imagePath=null;
+  if(file){
+   const ext=({"image/jpeg":"jpg","image/png":"png","image/webp":"webp"})[file.type];
+   imagePath=crypto.randomUUID()+"."+ext;
+   const {error:uploadError}=await db.storage.from("free-fire-ids").upload(imagePath,file,{contentType:file.type,upsert:false});
+   if(uploadError)throw uploadError;
+  }
+  const {error}=await db.from("free_fire_ids").insert({title,game_uid:uid||null,level:level||null,rank:rank||null,price,description:description||null,image_path:imagePath});
+  if(error)throw error;
+  ["idTitle","idUid","idLevel","idRank","idPrice","idDescription","idPhoto"].forEach(id=>$(id).value="");
+  showStatus("idStatus","Free Fire ID added to the store!");
+  await loadAdminFreeFireIds();await loadFreeFireIds();
+ }catch(e){showStatus("idStatus",e.message||"Could not add ID.",true);}
+ finally{button.disabled=false;}
+});
 async function ensureCustomerSession() {
  let {data:{session},error} = await db.auth.getSession();
  if (error) throw error;
@@ -296,6 +385,7 @@ $("adminSignIn").addEventListener("click",async()=>{
   if(adminCheck!==true){await db.auth.signOut();throw new Error("This account is not authorized as chat admin.");}
   $("adminLogin").style.display="none";$("adminWorkspace").style.display="block";showStatus("adminStatus","Signed in.");
   await loadAdminConversations();
+  await loadAdminFreeFireIds();
   startAdminRealtime();
   if(adminRefreshTimer)clearInterval(adminRefreshTimer);
   adminRefreshTimer=setInterval(()=>loadAdminConversations().then(()=>selectedAdminConversationId?loadAdminMessages():null).catch(e=>showStatus("adminStatus",e.message,true)),10000);
@@ -336,7 +426,7 @@ $("adminSignOut").addEventListener("click",async()=>{
 });
 if(isAdminPage){
  $("siteHeader").style.display="none";$("home").style.display="none";$("store").style.display="none";$("support").style.display="none";$("siteFooter").style.display="none";$("chatToggle").style.display="none";$("chatbox").style.display="none";$("adminPanel").style.display="block";
-}else{restoreCustomerConversation();}
+}else{restoreCustomerConversation();loadFreeFireIds();}
 </script>
 </body>
 </html>
