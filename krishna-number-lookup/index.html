@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07110b">
+<title>KRISHNA NUMBER LOOKUP</title>
+<meta name="description" content="Check phone number format, country code and trusted community spam reports.">
+<style>
+:root{color-scheme:dark;--bg:#060b08;--panel:#0d1711;--line:#203629;--green:#39f27b;--muted:#9eb3a4;--white:#effff3}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#143d25 0,transparent 48%),var(--bg);color:var(--white);font:16px/1.55 Inter,system-ui,Segoe UI,Arial,sans-serif}
+header{height:76px;border-bottom:1px solid #1b3022;display:flex;align-items:center;justify-content:space-between;padding:0 max(5vw,20px);background:#07100bdc;position:sticky;top:0;backdrop-filter:blur(14px);z-index:3}
+.brand{font-weight:900;letter-spacing:.04em}.brand span{color:var(--green)}nav{display:flex;gap:24px}nav a{color:#c5d5ca;text-decoration:none;font-size:14px}
+main{max-width:1100px;margin:auto;padding:72px 22px 40px}.eyebrow{text-align:center;color:var(--green);font-size:12px;font-weight:800;letter-spacing:.2em}
+h1{text-align:center;font-size:clamp(36px,7vw,66px);line-height:1.05;letter-spacing:-.045em;margin:16px 0}h1 span{color:var(--green)}.sub{text-align:center;color:var(--muted);max-width:650px;margin:0 auto 32px}
+.search-card{max-width:760px;margin:0 auto;background:linear-gradient(145deg,#102117,#0a120d);border:1px solid #2b4a35;border-radius:20px;padding:22px;box-shadow:0 20px 80px #0008}
+.search-row{display:flex;gap:10px}.search-row input{flex:1;min-width:0;background:#060d08;border:1px solid #34523e;color:white;border-radius:12px;padding:17px;font-size:17px;outline:none}.search-row input:focus{border-color:var(--green);box-shadow:0 0 0 3px #39f27b22}
+button{background:var(--green);color:#041008;border:0;border-radius:12px;padding:0 24px;font-weight:900;cursor:pointer;font-size:15px}button:disabled{opacity:.6;cursor:wait}
+.hint{color:var(--muted);font-size:12px;margin:12px 2px 0}.status{margin-top:16px;border:1px solid var(--line);border-radius:12px;padding:15px;color:#c9dbcf;display:none}.status.show{display:block}.status strong{color:var(--green)}
+.section-title{text-align:center;font-size:26px;margin:68px 0 22px}.features{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.feature{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px}.ico{font-size:25px}.feature h3{margin:12px 0 5px}.feature p{color:var(--muted);font-size:14px;margin:0}
+.notice{max-width:800px;margin:34px auto 0;background:#111a13;border:1px solid #344333;border-radius:14px;padding:17px;color:#bdcbbf;font-size:13px}.notice b{color:#f0d88b}
+footer{text-align:center;color:#829688;padding:28px 15px;border-top:1px solid #1b3022;font-size:13px}
+@media(max-width:680px){header{height:64px}nav{gap:12px}nav a{font-size:12px}main{padding-top:54px}.search-row{flex-direction:column}.search-row button{height:52px}.features{grid-template-columns:1fr}.feature{padding:18px}}
+</style>
+</head>
+<body>
+<header><div class="brand">KRISHNA <span>NUMBER LOOKUP</span></div><nav><a href="#features">Features</a><a href="#about">About</a></nav></header>
+<main>
+<div class="eyebrow">PHONE NUMBER TOOLS</div>
+<h1>Know more. <span>Stay safer.</span></h1>
+<p class="sub">Check number format and country details, and review trustworthy spam reports — without creating an account.</p>
+<section class="search-card" aria-label="Phone number search">
+<form id="lookupForm">
+<div class="search-row"><input id="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" placeholder="Enter phone number (e.g. +91 9876543210)" aria-label="Phone number" required><button id="searchBtn" type="submit">CHECK NUMBER</button></div>
+<p class="hint">Use an international country code for the most accurate format check. Example: +91 for India.</p>
+</form>
+<div id="status" class="status" role="status" aria-live="polite"></div>
+</section>
+<h2 class="section-title" id="features">Useful number tools</h2>
+<section class="features">
+<article class="feature"><div class="ico">🌍</div><h3>Country & dial code</h3><p>Identify the country calling code from a valid international number.</p></article>
+<article class="feature"><div class="ico">🛡️</div><h3>Spam awareness</h3><p>Community spam reports can be shown with clear source labels after moderation is enabled.</p></article>
+<article class="feature"><div class="ico">✓</div><h3>Number validation</h3><p>Check basic international number formatting before using a number.</p></article>
+</section>
+<div class="notice" id="about"><b>Privacy first:</b> This starter version checks number formatting only. It does not reveal a private person's identity, home address, live location, WhatsApp account status, or confidential subscriber records. Caller names will only be displayed later when supported by a lawful, consent-based or licensed source, with the source and verification status clearly shown.</div>
+</main>
+<footer>© <span id="year"></span> KRISHNA NUMBER LOOKUP · Privacy-respecting phone tools</footer>
+<script>
+const form=document.getElementById('lookupForm');
+const field=document.getElementById('phone');
+const statusBox=document.getElementById('status');
+const button=document.getElementById('searchBtn');
+document.getElementById('year').textContent=new Date().getFullYear();
+function show(message){statusBox.innerHTML=message;statusBox.classList.add('show');}
+form.addEventListener('submit',function(event){
+ event.preventDefault();
+ const raw=field.value.trim();
+ const compact=raw.replace(/[\s().-]/g,'');
+ if(!/^\+?[0-9]{7,15}$/.test(compact)){
+  show('<strong>Number format looks invalid.</strong><br>Enter 7–15 digits, optionally beginning with + and a country code.');
+  return;
+ }
+ if(compact.startsWith('0') && !compact.startsWith('+')){
+  show('<strong>Number received.</strong><br>For an international check, include the country code (for example +91).');
+  return;
+ }
+ const international=compact.startsWith('+');
+ const digits=compact.replace(/^\+/,'');
+ const country=international?(digits.startsWith('91')?'India (+91)':digits.startsWith('1')?'North America (+1)':digits.startsWith('44')?'United Kingdom (+44)':digits.startsWith('61')?'Australia (+61)':digits.startsWith('971')?'United Arab Emirates (+971)':'Country not identified by this basic check'):'Country code not supplied';
+ show('<strong>Format check passed.</strong><br>Digits: '+digits.length+'<br>Calling code: '+country+'<br><br><span style="color:#e6d69c">Caller-name and spam database lookup is not connected yet. No identity result is being guessed.</span>');
+});
+</script>
+</body>
+</html>
