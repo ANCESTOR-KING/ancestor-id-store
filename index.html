@@ -60,7 +60,7 @@ footer{background:#151515;text-align:center;padding:25px;color:#999;margin-top:3
  <h2 class="heading">OUR <span>COLLECTION</span></h2>
  <input id="freeFireSearch" type="search" maxlength="80" placeholder="Search by Free Fire name or UID..." aria-label="Search Free Fire IDs" style="display:block;width:100%;max-width:520px;margin:0 auto 10px;padding:13px;background:#101010;border:1px solid #555;border-radius:7px;color:white;font-size:16px">
  <select id="freeFirePriceFilter" aria-label="Filter Free Fire IDs by price" style="display:block;width:100%;max-width:520px;margin:0 auto 16px;padding:13px;background:#101010;border:1px solid #555;border-radius:7px;color:white;font-size:16px"><option value="all">All prices</option><option value="under500">Under ₹500</option><option value="500-1000">₹500 – ₹1,000</option><option value="1000-3000">₹1,000 – ₹3,000</option><option value="over3000">Above ₹3,000</option></select>
- <select id="freeFireSort" aria-label="Sort Free Fire IDs by price" style="display:block;width:100%;max-width:520px;margin:0 auto 16px;padding:13px;background:#101010;border:1px solid #555;border-radius:7px;color:white;font-size:16px"><option value="default">Sort by price</option><option value="low-high">Price: Low to High</option><option value="high-low">Price: High to Low</option></select>
+ <select id="freeFireSort" aria-label="Sort Free Fire IDs by price" style="display:block;width:100%;max-width:520px;margin:0 auto 16px;padding:13px;background:#101010;border:1px solid #555;border-radius:7px;color:white;font-size:16px"><option value="default">Sort by price</option><option value="low-high">Price: Low to High</option><option value="high-low">Price: High to Low</option><option value="top-rated">⭐ Top Rated First</option></select>
  <p id="freeFireSearchStatus" class="muted" style="text-align:center;margin-bottom:12px" aria-live="polite"></p>
  <div id="freeFireProducts" class="products"><p class="muted">Loading Free Fire IDs...</p></div>
 </section>
@@ -182,14 +182,16 @@ async function loadFreeFireIds(){
 
 async function loadReviewsForCard(card,freeFireId){
  const summary=card.querySelector(".review-summary"),list=card.querySelector(".review-list");
- const {data,error}=await db.from("free_fire_reviews").select("customer_name,rating,review,created_at").eq("free_fire_id",freeFireId).eq("is_approved",true).order("created_at",{ascending:false}).limit(5);
+ const {data,error}=await db.from("free_fire_reviews").select("customer_name,rating,review,created_at").eq("free_fire_id",freeFireId).eq("is_approved",true).order("created_at",{ascending:false});
  if(error){summary.textContent="Reviews unavailable right now.";return;}
  const rows=data||[];
- if(!rows.length){summary.textContent="No reviews yet. Be the first to review!";return;}
+ if(!rows.length){card.dataset.rating="0";card.dataset.reviewCount="0";summary.textContent="No reviews yet. Be the first to review!";applyFreeFireSearch();return;}
  const average=rows.reduce((sum,row)=>sum+Number(row.rating),0)/rows.length;
- summary.textContent="⭐ "+average.toFixed(1)+" / 5 ("+rows.length+" recent review"+(rows.length===1?"":"s")+")";
+ card.dataset.rating=String(average);
+ card.dataset.reviewCount=String(rows.length);
+ summary.textContent="⭐ "+average.toFixed(1)+" / 5 ("+rows.length+" approved review"+(rows.length===1?"":"s")+")";
  list.replaceChildren();
- rows.forEach(row=>{
+ rows.slice(0,5).forEach(row=>{
   const div=document.createElement("div");div.className="review-item";
   const heading=document.createElement("strong");heading.textContent="⭐".repeat(Number(row.rating))+" — "+row.customer_name;
   const body=document.createElement("p");body.textContent=row.review;body.style.marginTop="5px";
@@ -251,6 +253,11 @@ function applyFreeFireSearch(){
  cards.sort((a,b)=>{
   const featuredDifference=Number(b.dataset.featured||0)-Number(a.dataset.featured||0);
   if(featuredDifference)return featuredDifference;
+  if(sort==="top-rated"){
+   const ratingDifference=(Number(b.dataset.rating)||0)-(Number(a.dataset.rating)||0);
+   if(ratingDifference)return ratingDifference;
+   return (Number(b.dataset.reviewCount)||0)-(Number(a.dataset.reviewCount)||0);
+  }
   const difference=(Number(a.dataset.price)||0)-(Number(b.dataset.price)||0);
   return sort==="low-high"?difference:sort==="high-low"?-difference:0;
  });
