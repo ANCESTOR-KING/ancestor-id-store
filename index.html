@@ -84,11 +84,35 @@ let selectedAdminConversationId = null;
 let customerRefreshTimer = null;
 let adminRefreshTimer = null;
 let adminFirstLoad = true;
+let adminRealtimeChannel = null;
+let adminAudioContext = null;
 const seenKey = "ancestor_admin_seen_messages";
 const notifiedKey = "ancestor_admin_notified_messages";
 function readStore(key){try{return JSON.parse(localStorage.getItem(key)||"{}");}catch{return {};}}
 function writeStore(key,value){localStorage.setItem(key,JSON.stringify(value));}
 
+function playAdminAlert(){
+ if(!adminAudioContext || adminAudioContext.state !== "running") return;
+ try{
+  const oscillator=adminAudioContext.createOscillator();
+  const gain=adminAudioContext.createGain();
+  oscillator.type="sine";oscillator.frequency.value=880;
+  gain.gain.setValueAtTime(0.0001,adminAudioContext.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.16,adminAudioContext.currentTime+0.02);
+  gain.gain.exponentialRampToValueAtTime(0.0001,adminAudioContext.currentTime+0.22);
+  oscillator.connect(gain);gain.connect(adminAudioContext.destination);
+  oscillator.start();oscillator.stop(adminAudioContext.currentTime+0.23);
+ }catch(e){}
+}
+function startAdminRealtime(){
+ if(adminRealtimeChannel) db.removeChannel(adminRealtimeChannel);
+ adminRealtimeChannel=db.channel("ancestor-admin-live-chat")
+  .on("postgres_changes",{event:"INSERT",schema:"public",table:"chat_messages"},()=>{
+   loadAdminConversations().then(()=>selectedAdminConversationId?loadAdminMessages():null)
+    .catch(e=>showStatus("adminStatus",e.message,true));
+  })
+  .subscribe();
+}
 function showStatus(id, message, isError=false) {
  const el = $(id); el.textContent = message; el.style.color = isError ? "#ff7777" : "#9be7a4";
 }
@@ -225,8 +249,9 @@ async function loadAdminConversations(){
   const latest=latestByConversation[row.id];
   if(latest && (!seen[row.id] || new Date(latest.created_at)>new Date(seen[row.id])))totalUnread++;
   if(latest){
-   if(!adminFirstLoad && notified[row.id]!==latest.id && latest.sender==="customer" && "Notification" in window && Notification.permission==="granted"){
-    new Notification("New message - ANCESTOR ID STORE",{body:"New customer message from "+(row.customer_name||"Customer")});
+   if(!adminFirstLoad && notified[row.id]!==latest.id && latest.sender==="customer"){
+    if("Notification" in window && Notification.permission==="granted") new Notification("New message - ANCESTOR ID STORE",{body:"New customer message from "+(row.customer_name||"Customer")});
+    playAdminAlert();
    }
    notified[row.id]=latest.id;
   }
@@ -271,15 +296,22 @@ $("adminSignIn").addEventListener("click",async()=>{
   if(adminCheck!==true){await db.auth.signOut();throw new Error("This account is not authorized as chat admin.");}
   $("adminLogin").style.display="none";$("adminWorkspace").style.display="block";showStatus("adminStatus","Signed in.");
   await loadAdminConversations();
+  startAdminRealtime();
   if(adminRefreshTimer)clearInterval(adminRefreshTimer);
   adminRefreshTimer=setInterval(()=>loadAdminConversations().then(()=>selectedAdminConversationId?loadAdminMessages():null).catch(e=>showStatus("adminStatus",e.message,true)),10000);
  }catch(e){showStatus("adminStatus",e.message || "Sign in failed.",true);}
  finally{$("adminSignIn").disabled=false;}
 });
 $("enableNotifications").addEventListener("click",async()=>{
- if(!("Notification" in window)){showStatus("adminStatus","Browser notifications are not supported here.",true);return;}
- const permission=await Notification.requestPermission();
- showStatus("adminStatus",permission==="granted"?"Desktop notifications enabled.":"Notifications were not enabled.",permission!=="granted");
+ try{
+  const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+  if(AudioContextClass){if(!adminAudioContext)adminAudioContext=new AudioContextClass();await adminAudioContext.resume();}
+  let permission="unsupported";
+  if("Notification" in window)permission=await Notification.requestPermission();
+  const soundReady=!!adminAudioContext;
+  const message=(permission==="granted"?"Desktop notifications enabled. ":"")+(soundReady?"New-message sound enabled. ":"")+(permission==="denied"?"Browser notifications are blocked. ":"");
+  showStatus("adminStatus",message || "Notification settings could not be enabled.",!soundReady&&permission!=="granted");
+ }catch(e){showStatus("adminStatus",e.message||"Could not enable alerts.",true);}
 });
 $("refreshConversations").addEventListener("click",async()=>{
  try{await loadAdminConversations();if(selectedAdminConversationId)await loadAdminMessages();showStatus("adminStatus","Updated.");}
@@ -300,7 +332,7 @@ $("sendAdminReply").addEventListener("click",async()=>{
  finally{$("sendAdminReply").disabled=false;}
 });
 $("adminSignOut").addEventListener("click",async()=>{
- await db.auth.signOut();if(adminRefreshTimer)clearInterval(adminRefreshTimer);adminRefreshTimer=null;$("adminWorkspace").style.display="none";$("adminLogin").style.display="block";$("adminPassword").value="";showStatus("adminStatus","Signed out.");
+ await db.auth.signOut();if(adminRefreshTimer)clearInterval(adminRefreshTimer);adminRefreshTimer=null;if(adminRealtimeChannel){await db.removeChannel(adminRealtimeChannel);adminRealtimeChannel=null;}$("adminWorkspace").style.display="none";$("adminLogin").style.display="block";$("adminPassword").value="";showStatus("adminStatus","Signed out.");
 });
 if(isAdminPage){
  $("siteHeader").style.display="none";$("home").style.display="none";$("store").style.display="none";$("support").style.display="none";$("siteFooter").style.display="none";$("chatToggle").style.display="none";$("chatbox").style.display="none";$("adminPanel").style.display="block";
