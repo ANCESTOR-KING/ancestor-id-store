@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#07110b"><title>Admin · KRISHNA NUMBER LOOKUP</title>
+<style>
+:root{color-scheme:dark;--bg:#060b08;--panel:#0d1711;--line:#203629;--green:#39f27b;--muted:#9eb3a4;--white:#effff3}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#143d25 0,transparent 48%),var(--bg);color:var(--white);font:15px/1.5 system-ui,Segoe UI,Arial}
+header{padding:18px max(5vw,20px);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;background:#07100b}header b{letter-spacing:.04em}header span{color:var(--green)}
+main{max-width:1050px;margin:48px auto;padding:0 18px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:18px}
+h1{font-size:30px;margin:0 0 6px}.muted{color:var(--muted)}input{width:100%;padding:13px;margin:7px 0 13px;background:#060d08;border:1px solid #34523e;border-radius:10px;color:white;font-size:16px}
+button{border:0;border-radius:10px;padding:11px 16px;font-weight:800;cursor:pointer;background:var(--green);color:#041008}button:disabled{opacity:.5;cursor:wait}.secondary{background:#26382c;color:#eaffef}.danger{background:#512626;color:#fff}.hidden{display:none!important}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.stat{padding:16px;border:1px solid var(--line);border-radius:12px;background:#08110b}.stat small{display:block;color:var(--muted)}.stat strong{font-size:28px;color:var(--green)}
+.report{border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:12px;background:#08110b}.report-head{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.tag{font-size:12px;color:var(--green);text-transform:uppercase;letter-spacing:.08em}.details{white-space:pre-wrap;overflow-wrap:anywhere;color:#d3e2d7;margin:12px 0}.actions{display:flex;gap:8px;flex-wrap:wrap}.error{color:#ff9b9b}.ok{color:var(--green)}
+@media(max-width:600px){.grid{grid-template-columns:1fr}main{margin:28px auto}header{font-size:13px}}
+</style></head>
+<body>
+<header><b>KRISHNA <span>NUMBER LOOKUP</span> · ADMIN</b><button id="logout" class="secondary hidden">LOG OUT</button></header>
+<main>
+<section id="login" class="panel">
+<h1>Admin sign in</h1><p class="muted">Authorized moderators only. Admin access is checked server-side.</p>
+<form id="loginForm"><label>Email</label><input id="email" type="email" autocomplete="username" required><label>Password</label><input id="password" type="password" autocomplete="current-password" required><button id="loginBtn">SIGN IN</button></form>
+<p id="loginMessage" class="muted" aria-live="polite"></p>
+</section>
+<section id="dashboard" class="hidden">
+<div class="panel"><h1>Moderation dashboard</h1><p class="muted">Review community reports. Only approved reports are counted publicly.</p>
+<div class="grid"><div class="stat"><small>Pending</small><strong id="pendingCount">0</strong></div><div class="stat"><small>Reviewed</small><strong id="reviewedCount">0</strong></div><div class="stat"><small>Dismissed</small><strong id="dismissedCount">0</strong></div></div></div>
+<div class="panel"><div class="report-head"><h2 style="margin:0">Pending reports</h2><button id="refresh" class="secondary">REFRESH</button></div><p id="message" class="muted" aria-live="polite"></p><div id="reports"></div></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL="https://qcnrmteawmfjxtypwhrs.supabase.co";
+const SUPABASE_KEY="sb_publishable_JZBlFjKydhnV7umTyqC43Q_90kAjqb2";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+const $=id=>document.getElementById(id);
+function showLogin(message=""){ $("login").classList.remove("hidden");$("dashboard").classList.add("hidden");$("logout").classList.add("hidden");$("loginMessage").textContent=message;}
+function showDashboard(){ $("login").classList.add("hidden");$("dashboard").classList.remove("hidden");$("logout").classList.remove("hidden"); }
+async function loadReports(){
+ $("message").textContent="Loading reports…";$("reports").replaceChildren();
+ const {data,error}=await db.rpc("admin_list_reports");
+ if(error){$("message").textContent=error.message;return;}
+ $("pendingCount").textContent=data.pending_count??0;$("reviewedCount").textContent=data.reviewed_count??0;$("dismissedCount").textContent=data.dismissed_count??0;
+ const rows=Array.isArray(data.reports)?data.reports:[];
+ if(!rows.length){$("message").textContent="No pending reports.";return;}
+ $("message").textContent=rows.length+" report(s) awaiting review.";
+ rows.forEach(item=>{
+  const card=document.createElement("article");card.className="report";
+  const head=document.createElement("div");head.className="report-head";
+  const type=document.createElement("strong");type.textContent=(item.report_type||"other").replaceAll("_"," ").toUpperCase();
+  const time=document.createElement("small");time.className="muted";time.textContent=new Date(item.created_at).toLocaleString();
+  head.append(type,time);card.append(head);
+  const hint=document.createElement("p");hint.className="muted";hint.textContent=item.number_hint?"Internal number fingerprint ending: "+item.number_hint:"Number reference unavailable";card.append(hint);
+  const detail=document.createElement("p");detail.className="details";detail.textContent=item.details||"No extra details.";card.append(detail);
+  const actions=document.createElement("div");actions.className="actions";
+  const approve=document.createElement("button");approve.textContent="MARK REVIEWED";
+  const dismiss=document.createElement("button");dismiss.textContent="DISMISS";dismiss.className="danger";
+  async function decide(choice,btn){approve.disabled=true;dismiss.disabled=true;$("message").textContent="Saving decision…";const result=await db.rpc("admin_review_report",{p_report_id:item.id,p_decision:choice});if(result.error){$("message").textContent=result.error.message;approve.disabled=false;dismiss.disabled=false;return;}await loadReports();}
+  approve.addEventListener("click",()=>decide("reviewed",approve));dismiss.addEventListener("click",()=>decide("dismissed",dismiss));
+  actions.append(approve,dismiss);card.append(actions);$("reports").append(card);
+ });
+}
+async function checkSession(){
+ const {data}=await db.auth.getSession();const session=data.session;
+ if(!session){showLogin();return;}
+ if(session.user.app_metadata?.role!=="admin"){await db.auth.signOut();showLogin("This account is not authorized as an admin.");return;}
+ showDashboard();await loadReports();
+}
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginBtn").disabled=true;$("loginMessage").textContent="Signing in…";const {data,error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});$("loginBtn").disabled=false;if(error){$("loginMessage").textContent="Sign in failed. Check your credentials.";return;}if(data.user?.app_metadata?.role!=="admin"){await db.auth.signOut();$("loginMessage").textContent="Signed in, but this account does not have admin permission.";return;}showDashboard();await loadReports();});
+$("logout").addEventListener("click",async()=>{await db.auth.signOut();showLogin("You have signed out.");});
+$("refresh").addEventListener("click",loadReports);
+db.auth.onAuthStateChange((_event,session)=>{if(!session)showLogin();});
+checkSession();
+</script></body></html>
