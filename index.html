@@ -57,6 +57,8 @@ footer{background:#151515;text-align:center;padding:25px;color:#999;margin-top:3
 <div class="hero" id="home"><h1>WELCOME TO <span>ANCESTOR</span></h1><p>Your Gaming Marketplace</p><a href="#store" class="btn">EXPLORE STORE</a></div>
 <section id="store">
  <h2 class="heading">OUR <span>COLLECTION</span></h2>
+ <input id="freeFireSearch" type="search" maxlength="80" placeholder="Search by Free Fire name or UID..." aria-label="Search Free Fire IDs" style="display:block;width:100%;max-width:520px;margin:0 auto 20px;padding:13px;background:#101010;border:1px solid #555;border-radius:7px;color:white;font-size:16px">
+ <p id="freeFireSearchStatus" class="muted" style="text-align:center;margin-bottom:12px" aria-live="polite"></p>
  <div id="freeFireProducts" class="products"><p class="muted">Loading Free Fire IDs...</p></div>
 </section>
 <section id="support"><h2 class="heading">CUSTOMER <span>SUPPORT</span></h2><div class="info"><h3>Need Help?</h3><p>Welcome to ANCESTOR ID STORE support.</p><p>Our support team is here to help you.</p></div></section>
@@ -157,13 +159,23 @@ async function loadFreeFireIds(){
  if(!data || !data.length){store.innerHTML='<p class="muted">No Free Fire IDs listed yet. Please check again soon.</p>';return;}
  data.forEach(item=>{
   const card=document.createElement("article");card.className="card";
+  card.dataset.searchText=[item.title,item.game_uid,item.level,item.rank,item.description].filter(Boolean).join(" ").toLowerCase();
   const image=item.image_path?'<img class="product-photo" src="'+escapeHtml(freeFireImageUrl(item.image_path))+'" alt="Free Fire ID photo">':'<div class="art">🔥</div>';
   const details=[item.game_uid?"UID: "+item.game_uid:"",item.level?"Level: "+item.level:"",item.rank?"Rank: "+item.rank:"",item.description||""].filter(Boolean).join("\\n");
   card.innerHTML=image+'<h3>'+escapeHtml(item.title)+'</h3><div class="product-details">'+escapeHtml(details)+'</div><div class="price">₹'+Number(item.price).toLocaleString("en-IN")+'</div><button class="btn product-buy" type="button">BUY NOW</button>';
   card.querySelector(".product-buy").addEventListener("click",()=>buyFreeFireId(item));
   store.appendChild(card);
  });
+ applyFreeFireSearch();
 }
+function applyFreeFireSearch(){
+ const query=$("freeFireSearch").value.trim().toLowerCase();
+ const cards=[...$("freeFireProducts").querySelectorAll(".card")];
+ let visible=0;
+ cards.forEach(card=>{const match=!query||card.dataset.searchText.includes(query);card.style.display=match?"":"none";if(match)visible++;});
+ $("freeFireSearchStatus").textContent=query&&visible===0?"No matching Free Fire ID found.":"";
+}
+$("freeFireSearch").addEventListener("input",applyFreeFireSearch);
 async function loadAdminFreeFireIds(){
  const {data,error}=await db.from("free_fire_ids").select("id,title,price,is_active").order("created_at",{ascending:false});
  if(error){showStatus("idStatus",error.message,true);return;}
