@@ -98,12 +98,14 @@ function addMessage(container, row) {
  const who = document.createElement("strong");
  who.textContent = row.sender === "admin" ? "Support: " : "You: ";
  const body = document.createElement("span");
- const imageMatch = (row.message || "").match(/^\\[\\[CHAT_IMAGE:(.+)\\]\\]$/);
- if (imageMatch) {
+ const imageText = row.message || "";
+ const imagePrefix = "[[CHAT_IMAGE:";
+ const imagePath = imageText.startsWith(imagePrefix) && imageText.endsWith("]]") ? imageText.slice(imagePrefix.length,-2) : "";
+ if (imagePath) {
   body.textContent = "Photo attachment";
   const image = document.createElement("img"); image.className = "chat-image"; image.alt = "Chat attachment";
   div.append(who, body);
-  db.storage.from("chat-attachments").createSignedUrl(imageMatch[1], 3600).then(({data,error}) => {
+  db.storage.from("chat-attachments").createSignedUrl(imagePath, 3600).then(({data,error}) => {
    if (!error && data?.signedUrl) { image.src = data.signedUrl; image.addEventListener("click",()=>window.open(data.signedUrl,"_blank","noopener")); div.appendChild(image); }
    else body.textContent = "Photo unavailable";
   });
