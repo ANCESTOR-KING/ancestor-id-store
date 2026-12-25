@@ -155,7 +155,7 @@ function freeFireImageUrl(path){
  return db.storage.from("free-fire-ids").getPublicUrl(path).data.publicUrl;
 }
 async function loadFreeFireIds(){
- const {data,error}=await db.from("free_fire_ids").select("id,title,game_uid,level,rank,price,description,image_path,is_active").eq("is_active",true).order("created_at",{ascending:false});
+ const {data,error}=await db.from("free_fire_ids").select("id,title,game_uid,level,rank,price,description,image_path,is_active,is_featured").eq("is_active",true).order("is_featured",{ascending:false}).order("created_at",{ascending:false});
  if(error){$("freeFireProducts").textContent="Could not load IDs right now.";return;}
  const store=$("freeFireProducts");store.replaceChildren();
  if(!data || !data.length){store.innerHTML='<p class="muted">No Free Fire IDs listed yet. Please check again soon.</p>';return;}
@@ -163,6 +163,7 @@ async function loadFreeFireIds(){
   const card=document.createElement("article");card.className="card";
   card.dataset.searchText=[item.title,item.game_uid,item.level,item.rank,item.description].filter(Boolean).join(" ").toLowerCase();
   card.dataset.price=String(Number(item.price)||0);
+  card.dataset.featured=item.is_featured?"1":"0";
   const image=item.image_path?'<img class="product-photo" src="'+escapeHtml(freeFireImageUrl(item.image_path))+'" alt="Free Fire ID photo">':'<div class="art">🔥</div>';
   const details=[item.game_uid?"UID: "+item.game_uid:"",item.level?"Level: "+item.level:"",item.rank?"Rank: "+item.rank:"",item.description||""].filter(Boolean).join("\\n");
   card.innerHTML=image+'<h3>'+escapeHtml(item.title)+'</h3><div class="product-details">'+escapeHtml(details)+'</div><div class="price">₹'+Number(item.price).toLocaleString("en-IN")+'</div><button class="btn product-buy" type="button">BUY NOW</button>';
@@ -178,6 +179,8 @@ function applyFreeFireSearch(){
  const store=$("freeFireProducts");
  const cards=[...store.querySelectorAll(".card")];
  cards.sort((a,b)=>{
+  const featuredDifference=Number(b.dataset.featured||0)-Number(a.dataset.featured||0);
+  if(featuredDifference)return featuredDifference;
   const difference=(Number(a.dataset.price)||0)-(Number(b.dataset.price)||0);
   return sort==="low-high"?difference:sort==="high-low"?-difference:0;
  });
@@ -195,14 +198,29 @@ $("freeFireSearch").addEventListener("input",applyFreeFireSearch);
 $("freeFirePriceFilter").addEventListener("change",applyFreeFireSearch);
 $("freeFireSort").addEventListener("change",applyFreeFireSearch);
 async function loadAdminFreeFireIds(){
- const {data,error}=await db.from("free_fire_ids").select("id,title,price,is_active").order("created_at",{ascending:false});
+ const {data,error}=await db.from("free_fire_ids").select("id,title,price,is_active,is_featured").order("created_at",{ascending:false});
  if(error){showStatus("idStatus",error.message,true);return;}
  const list=$("adminIdList");list.replaceChildren();
  (data||[]).forEach(item=>{
   const card=document.createElement("div");card.className="card admin-id-card";
   const title=document.createElement("h3");title.textContent=item.title;
   const price=document.createElement("p");price.className="price";price.textContent="₹"+Number(item.price).toLocaleString("en-IN");
-  const status=document.createElement("p");status.className="muted";status.textContent=item.is_active?"Visible in store":"Hidden";
+  const status=document.createElement("p");status.className="muted";status.textContent=(item.is_active?"Visible in store":"Hidden")+(item.is_featured?" • ⭐ Featured":"");
+  const feature=document.createElement("button");feature.className="btn";feature.textContent=item.is_featured?"Unfeature ID":"⭐ Feature ID";
+  feature.addEventListener("click",async()=>{
+   feature.disabled=true;
+   let updateError=null;
+   if(!item.is_featured){
+    const clear=await db.from("free_fire_ids").update({is_featured:false}).eq("is_featured",true);
+    updateError=clear.error;
+   }
+   if(!updateError){
+    const chosen=await db.from("free_fire_ids").update({is_featured:!item.is_featured}).eq("id",item.id);
+    updateError=chosen.error;
+   }
+   if(updateError)showStatus("idStatus",updateError.message,true);
+   else{showStatus("idStatus",item.is_featured?"Featured status removed.":"Featured ID updated.");await loadAdminFreeFireIds();await loadFreeFireIds();}
+  });
   const toggle=document.createElement("button");toggle.className="btn";toggle.textContent=item.is_active?"Hide ID":"Show ID";
   toggle.addEventListener("click",async()=>{
    toggle.disabled=true;
@@ -218,7 +236,7 @@ async function loadAdminFreeFireIds(){
    if(deleteError){showStatus("idStatus",deleteError.message,true);remove.disabled=false;}
    else{showStatus("idStatus","ID deleted.");await loadAdminFreeFireIds();await loadFreeFireIds();}
   });
-  card.append(title,price,status,toggle,remove);list.appendChild(card);
+  card.append(title,price,status,feature,toggle,remove);list.appendChild(card);
  });
  if(!data || !data.length)list.textContent="No IDs added yet.";
 }
