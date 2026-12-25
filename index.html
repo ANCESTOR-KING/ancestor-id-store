@@ -68,7 +68,7 @@ footer{background:#151515;text-align:center;padding:25px;color:#999;margin-top:3
  <h2 class="heading">ANCESTOR <span>ADMIN CHAT</span></h2>
  <div id="adminLogin"><p class="muted">Sign in with your Supabase admin email and password.</p><input id="adminEmail" type="email" placeholder="Admin email"><input id="adminPassword" type="password" placeholder="Admin password"><button class="btn" id="adminSignIn">Sign In</button></div>
  <div class="status" id="adminStatus" aria-live="polite"></div>
- <div id="adminWorkspace" style="display:none"><div class="chat-actions"><button class="btn" id="refreshConversations">Refresh</button><button class="btn" id="adminSignOut">Sign Out</button></div><div class="admin-layout"><div><h3>Customer chats</h3><div id="conversationList"></div></div><div id="adminThread"><h3 id="selectedCustomer">Select a conversation</h3><div id="adminMessages"></div><textarea id="adminReply" maxlength="2000" placeholder="Write your reply..."></textarea><button class="btn" id="sendAdminReply">Send Reply</button></div></div></div>
+ <div id="adminWorkspace" style="display:none"><div class="chat-actions"><button class="btn" id="refreshConversations">Refresh</button><button class="btn" id="enableNotifications">Enable Notifications</button><span id="unreadTotal" class="muted">Unread: 0</span><button class="btn" id="adminSignOut">Sign Out</button></div><div class="admin-layout"><div><h3>Customer chats</h3><div id="conversationList"></div></div><div id="adminThread"><h3 id="selectedCustomer">Select a conversation</h3><div id="adminMessages"></div><textarea id="adminReply" maxlength="2000" placeholder="Write your reply..."></textarea><button class="btn" id="sendAdminReply">Send Reply</button></div></div></div>
 </div>
 <footer id="siteFooter"><p>© 2026 ANCESTOR ID STORE</p><p>All Rights Reserved</p></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -81,6 +81,12 @@ const isAdminPage = new URLSearchParams(location.search).get("admin") === "1";
 let currentConversationId = null;
 let selectedAdminConversationId = null;
 let customerRefreshTimer = null;
+let adminRefreshTimer = null;
+let adminFirstLoad = true;
+const seenKey = "ancestor_admin_seen_messages";
+const notifiedKey = "ancestor_admin_notified_messages";
+function readStore(key){try{return JSON.parse(localStorage.getItem(key)||"{}");}catch{return {};}}
+function writeStore(key,value){localStorage.setItem(key,JSON.stringify(value));}
 
 function showStatus(id, message, isError=false) {
  const el = $(id); el.textContent = message; el.style.color = isError ? "#ff7777" : "#9be7a4";
@@ -170,22 +176,46 @@ async function restoreCustomerConversation(){
  }catch(e){showStatus("customerStatus","Chat could not be restored. Please start a new chat.",true);}
 }
 async function loadAdminConversations(){
- const {data,error}=await db.from("chat_conversations").select("id,customer_name,customer_email,created_at").order("created_at",{ascending:false});
+ const {data:conversations,error}=await db.from("chat_conversations").select("id,customer_name,customer_email,created_at").order("created_at",{ascending:false});
  if(error)throw error;
+ const {data:messages,messageError}=await db.from("chat_messages").select("id,conversation_id,created_at").eq("sender","customer").order("created_at",{ascending:true});
+ if(messageError)throw messageError;
+ const latestByConversation={};
+ (messages||[]).forEach(m=>{latestByConversation[m.conversation_id]=m;});
+ const seen=readStore(seenKey),notified=readStore(notifiedKey);
+ let totalUnread=0;
+ (conversations||[]).forEach(row=>{
+  const latest=latestByConversation[row.id];
+  if(latest && (!seen[row.id] || new Date(latest.created_at)>new Date(seen[row.id])))totalUnread++;
+  if(latest){
+   if(!adminFirstLoad && notified[row.id] && notified[row.id]!==latest.id && Notification.permission==="granted"){
+    new Notification("New message - ANCESTOR ID STORE",{body:"New customer message from "+(row.customer_name||"Customer")});
+   }
+   if(!notified[row.id] || !adminFirstLoad)notified[row.id]=latest.id;
+  }
+ });
+ writeStore(notifiedKey,notified);
+ adminFirstLoad=false;
+ $("unreadTotal").textContent="Unread: "+totalUnread;
  const list=$("conversationList");list.replaceChildren();
- (data||[]).forEach(row=>{
+ (conversations||[]).forEach(row=>{
   const button=document.createElement("button");button.className="conversation";
   const name=document.createElement("strong");name.textContent=row.customer_name || "Customer";
   const email=document.createElement("div");email.className="muted";email.textContent=row.customer_email || "";
   const date=document.createElement("div");date.className="muted";date.textContent=row.created_at?new Date(row.created_at).toLocaleString():"";
-  button.append(name,email,date);button.addEventListener("click",()=>selectAdminConversation(row));list.appendChild(button);
+  const latest=latestByConversation[row.id];
+  if(latest && (!seen[row.id] || new Date(latest.created_at)>new Date(seen[row.id]))){const badge=document.createElement("div");badge.textContent="● Unread";badge.style.color="#ff7777";badge.style.fontWeight="bold";button.append(name,email,date,badge);}else{button.append(name,email,date);}
+  button.addEventListener("click",()=>selectAdminConversation(row));list.appendChild(button);
  });
- if(!data || !data.length)list.textContent="No customer messages yet.";
+ if(!conversations || !conversations.length)list.textContent="No customer messages yet.";
 }
 async function selectAdminConversation(row){
  selectedAdminConversationId=row.id;
  $("selectedCustomer").textContent=(row.customer_name || "Customer")+" — "+(row.customer_email || "");
  await loadAdminMessages();
+ const latest=$("adminMessages").lastElementChild;
+ if(latest){const messages=await db.from("chat_messages").select("created_at").eq("conversation_id",row.id).eq("sender","customer").order("created_at",{ascending:false}).limit(1);if(!messages.error && messages.data && messages.data[0]){const seen=readStore(seenKey);seen[row.id]=messages.data[0].created_at;writeStore(seenKey,seen);}}
+ await loadAdminConversations();
 }
 async function loadAdminMessages(){
  if(!selectedAdminConversationId)return;
@@ -203,8 +233,15 @@ $("adminSignIn").addEventListener("click",async()=>{
   if(adminCheck!==true){await db.auth.signOut();throw new Error("This account is not authorized as chat admin.");}
   $("adminLogin").style.display="none";$("adminWorkspace").style.display="block";showStatus("adminStatus","Signed in.");
   await loadAdminConversations();
+  if(adminRefreshTimer)clearInterval(adminRefreshTimer);
+  adminRefreshTimer=setInterval(()=>loadAdminConversations().then(()=>selectedAdminConversationId?loadAdminMessages():null).catch(e=>showStatus("adminStatus",e.message,true)),10000);
  }catch(e){showStatus("adminStatus",e.message || "Sign in failed.",true);}
  finally{$("adminSignIn").disabled=false;}
+});
+$("enableNotifications").addEventListener("click",async()=>{
+ if(!("Notification" in window)){showStatus("adminStatus","Browser notifications are not supported here.",true);return;}
+ const permission=await Notification.requestPermission();
+ showStatus("adminStatus",permission==="granted"?"Desktop notifications enabled.":"Notifications were not enabled.",permission!=="granted");
 });
 $("refreshConversations").addEventListener("click",async()=>{
  try{await loadAdminConversations();if(selectedAdminConversationId)await loadAdminMessages();showStatus("adminStatus","Updated.");}
@@ -221,7 +258,7 @@ $("sendAdminReply").addEventListener("click",async()=>{
  finally{$("sendAdminReply").disabled=false;}
 });
 $("adminSignOut").addEventListener("click",async()=>{
- await db.auth.signOut();$("adminWorkspace").style.display="none";$("adminLogin").style.display="block";$("adminPassword").value="";showStatus("adminStatus","Signed out.");
+ await db.auth.signOut();if(adminRefreshTimer)clearInterval(adminRefreshTimer);adminRefreshTimer=null;$("adminWorkspace").style.display="none";$("adminLogin").style.display="block";$("adminPassword").value="";showStatus("adminStatus","Signed out.");
 });
 if(isAdminPage){
  $("siteHeader").style.display="none";$("home").style.display="none";$("store").style.display="none";$("support").style.display="none";$("siteFooter").style.display="none";$("chatToggle").style.display="none";$("chatbox").style.display="none";$("adminPanel").style.display="block";
