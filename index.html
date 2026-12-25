@@ -147,7 +147,7 @@ function escapeHtml(value){
 }
 function freeFireImageUrl(path){
  if(!path)return "";
- if(/^https?:\\/\\//i.test(path))return path;
+ if(path.startsWith("http://")||path.startsWith("https://"))return path;
  return db.storage.from("free-fire-ids").getPublicUrl(path).data.publicUrl;
 }
 async function loadFreeFireIds(){
