@@ -76,7 +76,8 @@ footer{background:#151515;text-align:center;padding:25px;color:#999;margin-top:3
  <h2 class="heading">ANCESTOR <span>ADMIN CHAT</span></h2>
  <div id="adminLogin"><p class="muted">Sign in with your Supabase admin email and password.</p><input id="adminEmail" type="email" placeholder="Admin email"><input id="adminPassword" type="password" placeholder="Admin password"><button class="btn" id="adminSignIn">Sign In</button></div>
  <div class="status" id="adminStatus" aria-live="polite"></div>
- <div id="adminWorkspace" style="display:none"><div class="chat-actions"><button class="btn" id="refreshConversations">Refresh</button><button class="btn" id="enableNotifications">Enable Notifications</button><span id="unreadTotal" class="muted">Unread: 0</span><button class="btn" id="adminSignOut">Sign Out</button></div><section id="idManager" style="padding:28px 0"><h2 class="heading">ADD <span>FREE FIRE ID</span></h2><input id="idTitle" maxlength="100" placeholder="ID title (e.g. Heroic Account)"><input id="idUid" maxlength="40" placeholder="Free Fire UID"><input id="idLevel" maxlength="30" placeholder="Level"><input id="idRank" maxlength="50" placeholder="Rank"><input id="idPrice" type="number" min="1" step="0.01" placeholder="Price (₹)"><textarea id="idDescription" maxlength="1000" placeholder="ID details / description"></textarea><label class="image-picker">Choose ID photo (JPG, PNG or WEBP, max 5 MB)<input id="idPhoto" type="file" accept="image/jpeg,image/png,image/webp"></label><button class="btn" id="addFreeFireId" type="button">Add ID to Store</button><div class="status" id="idStatus" aria-live="polite"></div><h3 style="margin-top:25px">Your listed IDs</h3><div id="adminIdList" class="products" style="margin-top:12px"></div></section><div class="admin-layout"><div><h3>Customer chats</h3><div id="conversationList"></div></div><div id="adminThread"><h3 id="selectedCustomer">Select a conversation</h3><div id="adminMessages"></div><textarea id="adminReply" maxlength="2000" placeholder="Write your reply..."></textarea><button class="btn" id="sendAdminReply">Send Reply</button><label class="image-picker">Send a photo or screenshot (max 5 MB)<input id="adminImage" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label><button class="btn" id="sendAdminImage" type="button">Send Photo</button></div></div></div>
+ <div id="adminWorkspace" style="display:none"><div class="chat-actions"><button class="btn" id="refreshConversations">Refresh</button><button class="btn" id="enableNotifications">Enable Notifications</button><span id="unreadTotal" class="muted">Unread: 0</span><button class="btn" id="adminSignOut">Sign Out</button></div><section id="idManager" style="padding:28px 0"><h2 class="heading">ADD <span>FREE FIRE ID</span></h2><input id="idTitle" maxlength="100" placeholder="ID title (e.g. Heroic Account)"><input id="idUid" maxlength="40" placeholder="Free Fire UID"><input id="idLevel" maxlength="30" placeholder="Level"><input id="idRank" maxlength="50" placeholder="Rank"><input id="idPrice" type="number" min="1" step="0.01" placeholder="Offer price / Current price (₹)">
+ <input id="idOriginalPrice" type="number" min="1" step="0.01" placeholder="Original price (₹) — optional"><textarea id="idDescription" maxlength="1000" placeholder="ID details / description"></textarea><label class="image-picker">Choose ID photo (JPG, PNG or WEBP, max 5 MB)<input id="idPhoto" type="file" accept="image/jpeg,image/png,image/webp"></label><button class="btn" id="addFreeFireId" type="button">Add ID to Store</button><div class="status" id="idStatus" aria-live="polite"></div><h3 style="margin-top:25px">Your listed IDs</h3><div id="adminIdList" class="products" style="margin-top:12px"></div></section><div class="admin-layout"><div><h3>Customer chats</h3><div id="conversationList"></div></div><div id="adminThread"><h3 id="selectedCustomer">Select a conversation</h3><div id="adminMessages"></div><textarea id="adminReply" maxlength="2000" placeholder="Write your reply..."></textarea><button class="btn" id="sendAdminReply">Send Reply</button><label class="image-picker">Send a photo or screenshot (max 5 MB)<input id="adminImage" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label><button class="btn" id="sendAdminImage" type="button">Send Photo</button></div></div></div>
 </div>
 <footer id="siteFooter"><p>© 2026 ANCESTOR ID STORE</p><p>All Rights Reserved</p></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -155,7 +156,7 @@ function freeFireImageUrl(path){
  return db.storage.from("free-fire-ids").getPublicUrl(path).data.publicUrl;
 }
 async function loadFreeFireIds(){
- const {data,error}=await db.from("free_fire_ids").select("id,title,game_uid,level,rank,price,description,image_path,is_active,is_featured").eq("is_active",true).order("is_featured",{ascending:false}).order("created_at",{ascending:false});
+ const {data,error}=await db.from("free_fire_ids").select("id,title,game_uid,level,rank,price,original_price,description,image_path,is_active,is_featured").eq("is_active",true).order("is_featured",{ascending:false}).order("created_at",{ascending:false});
  if(error){$("freeFireProducts").textContent="Could not load IDs right now.";return;}
  const store=$("freeFireProducts");store.replaceChildren();
  if(!data || !data.length){store.innerHTML='<p class="muted">No Free Fire IDs listed yet. Please check again soon.</p>';return;}
@@ -166,7 +167,7 @@ async function loadFreeFireIds(){
   card.dataset.featured=item.is_featured?"1":"0";
   const image=item.image_path?'<img class="product-photo" src="'+escapeHtml(freeFireImageUrl(item.image_path))+'" alt="Free Fire ID photo">':'<div class="art">🔥</div>';
   const details=[item.game_uid?"UID: "+item.game_uid:"",item.level?"Level: "+item.level:"",item.rank?"Rank: "+item.rank:"",item.description||""].filter(Boolean).join("\\n");
-  card.innerHTML=image+'<h3>'+escapeHtml(item.title)+'</h3><div class="product-details">'+escapeHtml(details)+'</div><div class="price">₹'+Number(item.price).toLocaleString("en-IN")+'</div><button class="btn product-buy" type="button">BUY NOW</button>';
+  card.innerHTML=image+(item.is_featured?'<p class="muted" style="color:#ffcc33;font-weight:bold">⭐ FEATURED ID</p>':'')+'<h3>'+escapeHtml(item.title)+'</h3><div class="product-details">'+escapeHtml(details)+'</div>'+(item.original_price&&Number(item.original_price)>Number(item.price)?'<div class="price"><span style="text-decoration:line-through;color:#999;font-size:14px">₹'+Number(item.original_price).toLocaleString("en-IN")+'</span> <span style="color:#ff4545">₹'+Number(item.price).toLocaleString("en-IN")+'</span> <span style="color:#ffcc33;font-size:13px">OFFER</span></div>':'<div class="price">₹'+Number(item.price).toLocaleString("en-IN")+'</div>')+'<button class="btn product-buy" type="button">BUY NOW</button>';
   card.querySelector(".product-buy").addEventListener("click",()=>buyFreeFireId(item));
   store.appendChild(card);
  });
@@ -198,13 +199,13 @@ $("freeFireSearch").addEventListener("input",applyFreeFireSearch);
 $("freeFirePriceFilter").addEventListener("change",applyFreeFireSearch);
 $("freeFireSort").addEventListener("change",applyFreeFireSearch);
 async function loadAdminFreeFireIds(){
- const {data,error}=await db.from("free_fire_ids").select("id,title,price,is_active,is_featured").order("created_at",{ascending:false});
+ const {data,error}=await db.from("free_fire_ids").select("id,title,price,original_price,is_active,is_featured").order("created_at",{ascending:false});
  if(error){showStatus("idStatus",error.message,true);return;}
  const list=$("adminIdList");list.replaceChildren();
  (data||[]).forEach(item=>{
   const card=document.createElement("div");card.className="card admin-id-card";
   const title=document.createElement("h3");title.textContent=item.title;
-  const price=document.createElement("p");price.className="price";price.textContent="₹"+Number(item.price).toLocaleString("en-IN");
+  const price=document.createElement("p");price.className="price";price.textContent=(item.original_price&&Number(item.original_price)>Number(item.price)?"₹"+Number(item.original_price).toLocaleString("en-IN")+" → ":"")+"₹"+Number(item.price).toLocaleString("en-IN");
   const status=document.createElement("p");status.className="muted";status.textContent=(item.is_active?"Visible in store":"Hidden")+(item.is_featured?" • ⭐ Featured":"");
   const feature=document.createElement("button");feature.className="btn";feature.textContent=item.is_featured?"Unfeature ID":"⭐ Feature ID";
   feature.addEventListener("click",async()=>{
@@ -255,8 +256,9 @@ async function buyFreeFireId(item){
 }
 $("addFreeFireId").addEventListener("click",async()=>{
  const button=$("addFreeFireId");
- const title=$("idTitle").value.trim(),uid=$("idUid").value.trim(),level=$("idLevel").value.trim(),rank=$("idRank").value.trim(),price=Number($("idPrice").value),description=$("idDescription").value.trim(),file=$("idPhoto").files[0];
- if(!title||!Number.isFinite(price)||price<=0){showStatus("idStatus","Enter ID title and a valid price.",true);return;}
+ const title=$("idTitle").value.trim(),uid=$("idUid").value.trim(),level=$("idLevel").value.trim(),rank=$("idRank").value.trim(),price=Number($("idPrice").value),originalPrice=Number($("idOriginalPrice").value)||null,description=$("idDescription").value.trim(),file=$("idPhoto").files[0];
+ if(!title||!Number.isFinite(price)||price<=0){showStatus("idStatus","Enter ID title and a valid offer/current price.",true);return;}
+ if(originalPrice!==null&&(!Number.isFinite(originalPrice)||originalPrice<=price)){showStatus("idStatus","Original price must be greater than offer price.",true);return;}
  if(file&&(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024)){showStatus("idStatus","Choose JPG, PNG or WEBP up to 5 MB.",true);return;}
  button.disabled=true;
  try{
@@ -268,9 +270,9 @@ $("addFreeFireId").addEventListener("click",async()=>{
    const {error:uploadError}=await db.storage.from("free-fire-ids").upload(imagePath,file,{contentType:file.type,upsert:false});
    if(uploadError)throw uploadError;
   }
-  const {error}=await db.from("free_fire_ids").insert({title,game_uid:uid||null,level:level||null,rank:rank||null,price,description:description||null,image_path:imagePath});
+  const {error}=await db.from("free_fire_ids").insert({title,game_uid:uid||null,level:level||null,rank:rank||null,price,original_price:originalPrice,description:description||null,image_path:imagePath});
   if(error)throw error;
-  ["idTitle","idUid","idLevel","idRank","idPrice","idDescription","idPhoto"].forEach(id=>$(id).value="");
+  ["idTitle","idUid","idLevel","idRank","idPrice","idOriginalPrice","idDescription","idPhoto"].forEach(id=>$(id).value="");
   showStatus("idStatus","Free Fire ID added to the store!");
   await loadAdminFreeFireIds();await loadFreeFireIds();
  }catch(e){showStatus("idStatus",e.message||"Could not add ID.",true);}
