@@ -22,6 +22,7 @@ section{padding:45px 7%}.heading{text-align:center;font-size:28px;margin-bottom:
 .product-photo{width:100%;height:175px;object-fit:cover;background:#222;display:block}
 .product-details{color:#bbb;font-size:14px;line-height:1.6;margin:10px 14px;white-space:pre-line}
 .product-buy{margin-top:14px}
+.review-area{border-top:1px solid #333;margin:16px 14px 0;padding-top:12px;text-align:left}.review-summary{color:#ffcc33;font-size:14px;margin-bottom:8px}.review-item{background:#101010;border-radius:7px;padding:9px;margin:7px 0;font-size:13px}.review-form{display:none;margin-top:10px}.review-form input,.review-form textarea,.review-form select{display:block;width:100%;padding:9px;margin:7px 0;background:#101010;border:1px solid #555;border-radius:6px;color:white}.review-form textarea{min-height:65px}.review-admin-card{background:#171717;border:1px solid #444;border-radius:8px;padding:12px;margin:10px 0}.review-admin-card button{margin:7px 7px 0 0}
 .admin-id-card{padding:12px}
 .admin-id-card button{margin-top:10px}
 #idManager input,#idManager textarea{display:block;width:100%;max-width:520px;padding:11px;margin:7px 0;background:#101010;border:1px solid #555;border-radius:6px;color:white}
@@ -77,7 +78,7 @@ footer{background:#151515;text-align:center;padding:25px;color:#999;margin-top:3
  <div id="adminLogin"><p class="muted">Sign in with your Supabase admin email and password.</p><input id="adminEmail" type="email" placeholder="Admin email"><input id="adminPassword" type="password" placeholder="Admin password"><button class="btn" id="adminSignIn">Sign In</button></div>
  <div class="status" id="adminStatus" aria-live="polite"></div>
  <div id="adminWorkspace" style="display:none"><div class="chat-actions"><button class="btn" id="refreshConversations">Refresh</button><button class="btn" id="enableNotifications">Enable Notifications</button><span id="unreadTotal" class="muted">Unread: 0</span><button class="btn" id="adminSignOut">Sign Out</button></div><section id="idManager" style="padding:28px 0"><h2 class="heading">ADD <span>FREE FIRE ID</span></h2><input id="idTitle" maxlength="100" placeholder="ID title (e.g. Heroic Account)"><input id="idUid" maxlength="40" placeholder="Free Fire UID"><input id="idLevel" maxlength="30" placeholder="Level"><input id="idRank" maxlength="50" placeholder="Rank"><input id="idPrice" type="number" min="1" step="0.01" placeholder="Offer price / Current price (₹)">
- <input id="idOriginalPrice" type="number" min="1" step="0.01" placeholder="Original price (₹) — optional"><textarea id="idDescription" maxlength="1000" placeholder="ID details / description"></textarea><label class="image-picker">Choose ID photo (JPG, PNG or WEBP, max 5 MB)<input id="idPhoto" type="file" accept="image/jpeg,image/png,image/webp"></label><button class="btn" id="addFreeFireId" type="button">Add ID to Store</button><div class="status" id="idStatus" aria-live="polite"></div><h3 style="margin-top:25px">Your listed IDs</h3><div id="adminIdList" class="products" style="margin-top:12px"></div></section><div class="admin-layout"><div><h3>Customer chats</h3><div id="conversationList"></div></div><div id="adminThread"><h3 id="selectedCustomer">Select a conversation</h3><div id="adminMessages"></div><textarea id="adminReply" maxlength="2000" placeholder="Write your reply..."></textarea><button class="btn" id="sendAdminReply">Send Reply</button><label class="image-picker">Send a photo or screenshot (max 5 MB)<input id="adminImage" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label><button class="btn" id="sendAdminImage" type="button">Send Photo</button></div></div></div>
+ <input id="idOriginalPrice" type="number" min="1" step="0.01" placeholder="Original price (₹) — optional"><textarea id="idDescription" maxlength="1000" placeholder="ID details / description"></textarea><label class="image-picker">Choose ID photo (JPG, PNG or WEBP, max 5 MB)<input id="idPhoto" type="file" accept="image/jpeg,image/png,image/webp"></label><button class="btn" id="addFreeFireId" type="button">Add ID to Store</button><div class="status" id="idStatus" aria-live="polite"></div><h3 style="margin-top:25px">Your listed IDs</h3><div id="adminIdList" class="products" style="margin-top:12px"></div></section><section id="reviewManager" style="padding:20px 0"><h2 class="heading">CUSTOMER <span>REVIEWS</span></h2><p class="muted">Approve reviews to show them on the public store. You can also hide or delete them.</p><div id="adminReviewList"></div></section><div class="admin-layout"><div><h3>Customer chats</h3><div id="conversationList"></div></div><div id="adminThread"><h3 id="selectedCustomer">Select a conversation</h3><div id="adminMessages"></div><textarea id="adminReply" maxlength="2000" placeholder="Write your reply..."></textarea><button class="btn" id="sendAdminReply">Send Reply</button><label class="image-picker">Send a photo or screenshot (max 5 MB)<input id="adminImage" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label><button class="btn" id="sendAdminImage" type="button">Send Photo</button></div></div></div>
 </div>
 <footer id="siteFooter"><p>© 2026 ANCESTOR ID STORE</p><p>All Rights Reserved</p></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -168,14 +169,79 @@ async function loadFreeFireIds(){
   card.dataset.soldOut=item.is_sold_out?"1":"0";
   const image=item.image_path?'<img class="product-photo" src="'+escapeHtml(freeFireImageUrl(item.image_path))+'" alt="Free Fire ID photo">':'<div class="art">🔥</div>';
   const details=[item.game_uid?"UID: "+item.game_uid:"",item.level?"Level: "+item.level:"",item.rank?"Rank: "+item.rank:"",item.description||""].filter(Boolean).join("\\n");
-  card.innerHTML=image+(item.is_featured?'<p class="muted" style="color:#ffcc33;font-weight:bold">⭐ FEATURED ID</p>':'')+'<h3>'+escapeHtml(item.title)+'</h3><div class="product-details">'+escapeHtml(details)+'</div>'+(item.original_price&&Number(item.original_price)>Number(item.price)?'<div class="price"><span style="text-decoration:line-through;color:#999;font-size:14px">₹'+Number(item.original_price).toLocaleString("en-IN")+'</span> <span style="color:#ff4545">₹'+Number(item.price).toLocaleString("en-IN")+'</span> <span style="color:#ffcc33;font-size:13px">OFFER</span></div>':'<div class="price">₹'+Number(item.price).toLocaleString("en-IN")+'</div>')+'<button class="btn product-buy" type="button">BUY NOW</button>';
+  card.innerHTML=image+(item.is_featured?'<p class="muted" style="color:#ffcc33;font-weight:bold">⭐ FEATURED ID</p>':'')+'<h3>'+escapeHtml(item.title)+'</h3><div class="product-details">'+escapeHtml(details)+'</div>'+(item.original_price&&Number(item.original_price)>Number(item.price)?'<div class="price"><span style="text-decoration:line-through;color:#999;font-size:14px">₹'+Number(item.original_price).toLocaleString("en-IN")+'</span> <span style="color:#ff4545">₹'+Number(item.price).toLocaleString("en-IN")+'</span> <span style="color:#ffcc33;font-size:13px">OFFER</span></div>':'<div class="price">₹'+Number(item.price).toLocaleString("en-IN")+'</div>')+'<button class="btn product-buy" type="button">BUY NOW</button><div class="review-area"><div class="review-summary">Loading reviews...</div><div class="review-list"></div><button class="btn write-review" type="button">Write a Review</button><div class="review-form"><input class="review-name" maxlength="80" placeholder="Your name"><select class="review-rating" aria-label="Your rating"><option value="5">5 stars ⭐⭐⭐⭐⭐</option><option value="4">4 stars ⭐⭐⭐⭐</option><option value="3">3 stars ⭐⭐⭐</option><option value="2">2 stars ⭐⭐</option><option value="1">1 star ⭐</option></select><textarea class="review-text" maxlength="1000" placeholder="Write your review..."></textarea><button class="btn submit-review" type="button">Submit Review</button><p class="muted review-status" aria-live="polite"></p></div></div>';
   const buyButton=card.querySelector(".product-buy");
   if(item.is_sold_out){buyButton.textContent="SOLD OUT";buyButton.disabled=true;buyButton.style.background="#555";buyButton.style.cursor="not-allowed";}
   else buyButton.addEventListener("click",()=>buyFreeFireId(item));
   store.appendChild(card);
+  setupReviewForm(card,item);
+  loadReviewsForCard(card,item.id);
  });
  applyFreeFireSearch();
 }
+
+async function loadReviewsForCard(card,freeFireId){
+ const summary=card.querySelector(".review-summary"),list=card.querySelector(".review-list");
+ const {data,error}=await db.from("free_fire_reviews").select("customer_name,rating,review,created_at").eq("free_fire_id",freeFireId).eq("is_approved",true).order("created_at",{ascending:false}).limit(5);
+ if(error){summary.textContent="Reviews unavailable right now.";return;}
+ const rows=data||[];
+ if(!rows.length){summary.textContent="No reviews yet. Be the first to review!";return;}
+ const average=rows.reduce((sum,row)=>sum+Number(row.rating),0)/rows.length;
+ summary.textContent="⭐ "+average.toFixed(1)+" / 5 ("+rows.length+" recent review"+(rows.length===1?"":"s")+")";
+ list.replaceChildren();
+ rows.forEach(row=>{
+  const div=document.createElement("div");div.className="review-item";
+  const heading=document.createElement("strong");heading.textContent="⭐".repeat(Number(row.rating))+" — "+row.customer_name;
+  const body=document.createElement("p");body.textContent=row.review;body.style.marginTop="5px";
+  div.append(heading,body);list.appendChild(div);
+ });
+}
+function setupReviewForm(card,item){
+ const toggle=card.querySelector(".write-review"),form=card.querySelector(".review-form"),submit=card.querySelector(".submit-review"),status=card.querySelector(".review-status");
+ toggle.addEventListener("click",()=>{form.style.display=form.style.display==="block"?"none":"block";});
+ submit.addEventListener("click",async()=>{
+  const name=card.querySelector(".review-name").value.trim();
+  const rating=Number(card.querySelector(".review-rating").value);
+  const review=card.querySelector(".review-text").value.trim();
+  if(!name||!review){status.textContent="Please enter your name and review.";status.style.color="#ff7777";return;}
+  submit.disabled=true;status.textContent="Submitting review...";status.style.color="#aaa";
+  const {error}=await db.from("free_fire_reviews").insert({free_fire_id:item.id,customer_name:name,rating,review,is_approved:false});
+  if(error){status.textContent=error.message;status.style.color="#ff7777";}
+  else{status.textContent="Thank you! Your review is waiting for admin approval.";status.style.color="#9be7a4";card.querySelector(".review-name").value="";card.querySelector(".review-text").value="";}
+  submit.disabled=false;
+ });
+}
+async function loadAdminReviews(){
+ const {data,error}=await db.from("free_fire_reviews").select("id,free_fire_id,customer_name,rating,review,is_approved,created_at").order("created_at",{ascending:false});
+ if(error){showStatus("adminStatus","Could not load reviews: "+error.message,true);return;}
+ const list=$("adminReviewList");list.replaceChildren();
+ if(!data||!data.length){list.textContent="No customer reviews submitted yet.";return;}
+ const ids=await db.from("free_fire_ids").select("id,title");
+ const titleById={};(ids.data||[]).forEach(row=>titleById[row.id]=row.title);
+ data.forEach(item=>{
+  const card=document.createElement("div");card.className="review-admin-card";
+  const title=document.createElement("strong");title.textContent=(item.is_approved?"✅ Approved":"⏳ Pending approval")+" — "+(titleById[item.free_fire_id]||"Deleted ID");
+  const details=document.createElement("p");details.className="muted";details.textContent=(item.customer_name||"Customer")+" • "+"⭐".repeat(Number(item.rating))+" • "+(item.created_at?new Date(item.created_at).toLocaleString():"");
+  const body=document.createElement("p");body.textContent=item.review;body.style.marginTop="8px";
+  const approve=document.createElement("button");approve.className="btn";approve.textContent=item.is_approved?"Hide Review":"Approve Review";
+  approve.addEventListener("click",async()=>{
+   approve.disabled=true;
+   const {error:updateError}=await db.from("free_fire_reviews").update({is_approved:!item.is_approved}).eq("id",item.id);
+   if(updateError){showStatus("adminStatus",updateError.message,true);approve.disabled=false;}
+   else{showStatus("adminStatus",item.is_approved?"Review hidden.":"Review approved.");await loadAdminReviews();await loadFreeFireIds();}
+  });
+  const remove=document.createElement("button");remove.className="btn";remove.textContent="Delete";
+  remove.addEventListener("click",async()=>{
+   if(!confirm("Delete this customer review?"))return;
+   remove.disabled=true;
+   const {error:deleteError}=await db.from("free_fire_reviews").delete().eq("id",item.id);
+   if(deleteError){showStatus("adminStatus",deleteError.message,true);remove.disabled=false;}
+   else{showStatus("adminStatus","Review deleted.");await loadAdminReviews();await loadFreeFireIds();}
+  });
+  card.append(title,details,body,approve,remove);list.appendChild(card);
+ });
+}
+
 function applyFreeFireSearch(){
  const query=$("freeFireSearch").value.trim().toLowerCase();
  const range=$("freeFirePriceFilter").value;
@@ -447,6 +513,7 @@ $("adminSignIn").addEventListener("click",async()=>{
   $("adminLogin").style.display="none";$("adminWorkspace").style.display="block";showStatus("adminStatus","Signed in.");
   await loadAdminConversations();
   await loadAdminFreeFireIds();
+  await loadAdminReviews();
   startAdminRealtime();
   if(adminRefreshTimer)clearInterval(adminRefreshTimer);
   adminRefreshTimer=setInterval(()=>loadAdminConversations().then(()=>selectedAdminConversationId?loadAdminMessages():null).catch(e=>showStatus("adminStatus",e.message,true)),10000);
