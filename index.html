@@ -59,6 +59,7 @@ footer{background:#151515;text-align:center;padding:25px;color:#999;margin-top:3
  <h2 class="heading">OUR <span>COLLECTION</span></h2>
  <input id="freeFireSearch" type="search" maxlength="80" placeholder="Search by Free Fire name or UID..." aria-label="Search Free Fire IDs" style="display:block;width:100%;max-width:520px;margin:0 auto 10px;padding:13px;background:#101010;border:1px solid #555;border-radius:7px;color:white;font-size:16px">
  <select id="freeFirePriceFilter" aria-label="Filter Free Fire IDs by price" style="display:block;width:100%;max-width:520px;margin:0 auto 16px;padding:13px;background:#101010;border:1px solid #555;border-radius:7px;color:white;font-size:16px"><option value="all">All prices</option><option value="under500">Under ₹500</option><option value="500-1000">₹500 – ₹1,000</option><option value="1000-3000">₹1,000 – ₹3,000</option><option value="over3000">Above ₹3,000</option></select>
+ <select id="freeFireSort" aria-label="Sort Free Fire IDs by price" style="display:block;width:100%;max-width:520px;margin:0 auto 16px;padding:13px;background:#101010;border:1px solid #555;border-radius:7px;color:white;font-size:16px"><option value="default">Sort by price</option><option value="low-high">Price: Low to High</option><option value="high-low">Price: High to Low</option></select>
  <p id="freeFireSearchStatus" class="muted" style="text-align:center;margin-bottom:12px" aria-live="polite"></p>
  <div id="freeFireProducts" class="products"><p class="muted">Loading Free Fire IDs...</p></div>
 </section>
@@ -173,7 +174,14 @@ async function loadFreeFireIds(){
 function applyFreeFireSearch(){
  const query=$("freeFireSearch").value.trim().toLowerCase();
  const range=$("freeFirePriceFilter").value;
- const cards=[...$("freeFireProducts").querySelectorAll(".card")];
+ const sort=$("freeFireSort").value;
+ const store=$("freeFireProducts");
+ const cards=[...store.querySelectorAll(".card")];
+ cards.sort((a,b)=>{
+  const difference=(Number(a.dataset.price)||0)-(Number(b.dataset.price)||0);
+  return sort==="low-high"?difference:sort==="high-low"?-difference:0;
+ });
+ cards.forEach(card=>store.appendChild(card));
  let visible=0;
  cards.forEach(card=>{
   const price=Number(card.dataset.price)||0;
@@ -185,6 +193,7 @@ function applyFreeFireSearch(){
 }
 $("freeFireSearch").addEventListener("input",applyFreeFireSearch);
 $("freeFirePriceFilter").addEventListener("change",applyFreeFireSearch);
+$("freeFireSort").addEventListener("change",applyFreeFireSearch);
 async function loadAdminFreeFireIds(){
  const {data,error}=await db.from("free_fire_ids").select("id,title,price,is_active").order("created_at",{ascending:false});
  if(error){showStatus("idStatus",error.message,true);return;}
